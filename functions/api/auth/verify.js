@@ -1,4 +1,4 @@
-import { bad, json, randomToken, setSessionCookie, sha256hex } from '../../_lib.js';
+import { bad, createSessionForEmail, json, setSessionCookie, sha256hex } from '../../_lib.js';
 
 /**
  * POST /api/auth/verify  { token }
@@ -28,22 +28,11 @@ export async function onRequestPost(context) {
   if (!row || row.used || row.expires_at < Date.now()) {
     return bad('This login link is invalid or expired.', 400);
   }
+  // Burning the row burns BOTH credentials on it — the 6-digit code
+  // minted alongside this link dies here too (one intent, one use).
   await env.DB.prepare('UPDATE magic_tokens SET used = 1 WHERE token_hash = ?').bind(hash).run();
 
-  let user = await env.DB.prepare('SELECT id, email FROM users WHERE email = ?')
-    .bind(row.email)
-    .first();
-  if (!user) {
-    const id = crypto.randomUUID();
-    await env.DB.prepare('INSERT INTO users (id, email) VALUES (?, ?)').bind(id, row.email).run();
-    user = { id, email: row.email };
-  }
-
-  const sessionToken = randomToken(32);
-  const sessionHash = await sha256hex('session:' + sessionToken);
-  await env.DB.prepare('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)')
-    .bind(sessionHash, user.id, Date.now() + 30 * 24 * 3600 * 1000)
-    .run();
+  const { user, sessionToken } = await createSessionForEmail(env, row.email);
 
   return json({ user: { id: user.id, email: user.email } }, 200, {
     'Set-Cookie': setSessionCookie(sessionToken),

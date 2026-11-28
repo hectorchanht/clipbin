@@ -32,7 +32,7 @@ The app works out of the box with no credentials (local-only mode). Cloud sync r
 3. In the Pages project → Settings → Functions, add bindings: D1 as `DB`, R2 as `IMAGES`
 4. In Settings → Environment variables, add secret `RESEND_API_KEY` (Resend, sending access) and optional plain var `MAGIC_LINK_FROM` (e.g. `Clipbin <hello@clipbin.lol>` — the domain must be verified in Resend)
 
-Auth is passwordless: the app POSTs the email to `/api/auth/magic-link`, the Function creates a single-use 15-minute token and emails it via Resend; the SPA redeems it at `/api/auth/verify` and gets an httpOnly session cookie. Rate limits (3 per email / 10 min) are enforced in D1.
+Auth is passwordless (Dawn APP AUTH STANDARD): the app POSTs the email to `/api/auth/magic-link`, the Function creates ONE login intent — a single-use 15-minute magic link plus a 6-digit code on the same row — and emails both via Resend in the united `@dawn-studio/auth` template; the SPA redeems the link at `/api/auth/verify` or the code at `/api/auth/verify-code` (the code is typed into the app itself, so it also signs in the installed home-screen app, whose cookie jar the browser session can't reach) and gets an httpOnly session cookie. Using either credential burns the other; the code dies after 5 wrong attempts. Rate limits (3 per email / 10 min) are enforced in D1.
 
 ### Deploy
 
@@ -62,13 +62,14 @@ src/
     useClipboard.js  # local clipboard hook (copy + live preview)
 functions/
   _lib.js            # shared backend helpers (auth, crypto, rate limit, Resend)
-  api/auth/          # magic-link, verify, session, logout
+  api/auth/          # magic-link, verify, verify-code, session, logout
   api/clips.js       # list + create (+ DELETE = full reset)
   api/clips/[id].js  # edit + delete one
   api/settings.js    # get + put UI settings
   api/images*.js     # list + upload + delete + private R2 file serving
 d1/
   migrations/0001_init.sql  # D1 schema (apply via D1 dashboard console)
+  migrations/0002_auth_code.sql  # code_hash + code_attempts on magic_tokens
 ```
 
 See [logic.md](./logic.md) for the original backend design notes.

@@ -3,15 +3,22 @@ import {
   clientIp,
   isValidEmail,
   json,
+  randomCode,
   randomToken,
   rateLimit,
-  sendMagicLinkEmail,
+  sendSignInEmail,
   sha256hex,
 } from '../../_lib.js';
 
 /**
  * POST /api/auth/magic-link  { email }
- * Creates a single-use 15-minute login token and emails it via Resend.
+ * Creates ONE login intent — a single-use 15-minute magic link AND a
+ * 6-digit code on the same magic_tokens row (Dawn APP AUTH STANDARD,
+ * 2026-10-20) — and emails both via Resend in the united template.
+ * The link signs in the browser that opens it; the code signs in
+ * whichever app it is typed into, which is the only door that reaches
+ * the installed home-screen app (isolated cookie jar). Either
+ * credential burns the row, so using one kills the other.
  * Rate limits are ours now: 3 per email / 10 min, 10 per IP / 10 min.
  */
 export async function onRequestPost(context) {
@@ -41,15 +48,22 @@ export async function onRequestPost(context) {
 
   const token = randomToken(32);
   const tokenHash = await sha256hex('magic:' + token);
+  // The second credential for this intent, stored only as
+  // sha256('code:' + code) — the @dawn-studio/auth binding format;
+  // the raw code exists solely in the email.
+  const code = randomCode(6);
+  const codeHash = await sha256hex('code:' + code);
   const expiresAt = Date.now() + 15 * 60 * 1000;
-  await env.DB.prepare('INSERT INTO magic_tokens (token_hash, email, expires_at) VALUES (?, ?, ?)')
-    .bind(tokenHash, email, expiresAt)
+  await env.DB.prepare(
+    'INSERT INTO magic_tokens (token_hash, email, expires_at, code_hash) VALUES (?, ?, ?, ?)'
+  )
+    .bind(tokenHash, email, expiresAt, codeHash)
     .run();
 
   const origin = new URL(request.url).origin;
   const link = `${origin}/?magic=${token}`;
   try {
-    await sendMagicLinkEmail(env, email, link);
+    await sendSignInEmail(env, email, link, code);
   } catch (e) {
     await env.DB.prepare('DELETE FROM magic_tokens WHERE token_hash = ?').bind(tokenHash).run();
     return bad('Could not send the email. Please try again later.', 500);

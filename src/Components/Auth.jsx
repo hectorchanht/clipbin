@@ -1,4 +1,4 @@
-import { Box, IconButton, Input, Modal, ModalBody, ModalCloseButton, ModalContent, ModalHeader, ModalOverlay, Text } from '@chakra-ui/react';
+import { Box, Button, IconButton, Input, Modal, ModalBody, ModalCloseButton, ModalContent, ModalHeader, ModalOverlay, Text } from '@chakra-ui/react';
 import { useAtom } from 'jotai';
 import { MailCheck, Send } from 'lucide-react';
 import React from 'react';
@@ -42,16 +42,21 @@ export function useMagicRedeem() {
 
 /**
  * Passwordless sign-in, opened from the header ⋯ menu: the user enters
- * an email, we send a magic link, they click it (in any browser) and
- * come back logged in. No backend (static mirror) → the menu hides
- * the sign-in entry, so this modal never opens there.
+ * an email, we send a magic link AND a 6-digit code in one email; they
+ * click the link (in any browser) or type the code into this app —
+ * the code is the door that reaches the installed home-screen app.
+ * No backend (static mirror) → the menu hides the sign-in entry, so
+ * this modal never opens there.
  */
 function AuthModal() {
   const [open, setOpen] = useAtom(authModalOpenAtom);
-  const { isLoading, setIsLoading, toastError } = useData();
+  const { isLoading, setIsLoading, toast, toastError, updateData } = useData();
+  const [, setUser] = useAtom(userAtom);
   const [email, setEmail] = React.useState('');
   const [sending, setSending] = React.useState(false);
   const [linkSentTo, setLinkSentTo] = React.useState(null);
+  const [code, setCode] = React.useState('');
+  const [verifying, setVerifying] = React.useState(false);
   const [backend, setBackend] = React.useState(null);
 
   React.useEffect(() => {
@@ -62,6 +67,33 @@ function AuthModal() {
     setOpen(false);
     setEmail('');
     setLinkSentTo(null);
+    setCode('');
+  };
+
+  // The code path: the 6-digit code from the same email, typed into
+  // THIS app. This is the door that reaches the installed home-screen
+  // app — its cookie jar is isolated from the browser's, so a session
+  // created by clicking the link over there never arrives here.
+  const verifyCode = async () => {
+    const digits = code.trim();
+    if (!/^\d{6}$/.test(digits) || !linkSentTo) return;
+    setVerifying(true);
+    setIsLoading((d) => ({ ...d, auth: true }));
+    try {
+      const { user: u } = await api('/auth/verify-code', {
+        method: 'POST',
+        body: { email: linkSentTo, code: digits },
+      });
+      setUser(u);
+      updateData();
+      toast({ title: 'Logged in!', description: `Welcome, ${u.email}.`, status: 'success' });
+      close();
+    } catch (e) {
+      toastError(e.message || 'That code was not recognised.');
+    } finally {
+      setVerifying(false);
+      setIsLoading((d) => ({ ...d, auth: false }));
+    }
   };
 
   const sendMagicLink = async () => {
@@ -95,13 +127,47 @@ function AuthModal() {
               Sign-in needs the Clipbin backend — this copy is running in local-only mode.
             </Text>
           ) : linkSentTo ? (
-            <Box textAlign='center' py={2}>
-              <MailCheck size={32} style={{ margin: '0 auto 8px' }} />
-              <Text>
-                We sent a sign-in link to <b>{linkSentTo}</b>.
-              </Text>
-              <Text fontSize='sm' color='dimmed' mt={1}>
-                Click it within 15 minutes to log in.
+            <Box py={2}>
+              <Box textAlign='center'>
+                <MailCheck size={32} style={{ margin: '0 auto 8px' }} />
+                <Text>
+                  We sent a sign-in link and a 6-digit code to <b>{linkSentTo}</b>.
+                </Text>
+                <Text fontSize='sm' color='dimmed' mt={1}>
+                  Click the link within 15 minutes — or enter the code here:
+                </Text>
+              </Box>
+              <Box
+                as='form'
+                display='flex'
+                gap={2}
+                mt={3}
+                onSubmit={(e) => { e.preventDefault(); verifyCode(); }}
+              >
+                <Input
+                  autoFocus
+                  type='text'
+                  inputMode='numeric'
+                  autoComplete='one-time-code'
+                  maxLength={6}
+                  placeholder='6-digit code'
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+                />
+                <Button
+                  type='submit'
+                  variant='holdrPrimary'
+                  isLoading={verifying || isLoading.auth}
+                  isDisabled={!/^\d{6}$/.test(code.trim())}
+                  flexShrink={0}
+                >
+                  Sign in
+                </Button>
+              </Box>
+              <Text fontSize='xs' color='dimmed' mt={2}>
+                Added Clipbin to your home screen? Open that app, request a code there, and type
+                it in there — the code signs in the app you type it in; the email link only signs
+                in your browser.
               </Text>
             </Box>
           ) : (
@@ -133,7 +199,7 @@ function AuthModal() {
           )}
           {!linkSentTo && backend !== false && (
             <Text fontSize='xs' color='dimmed' mt={2}>
-              Passwordless login — we email you a sign-in link.
+              Passwordless login — we email you a sign-in link and a 6-digit code.
             </Text>
           )}
         </ModalBody>
