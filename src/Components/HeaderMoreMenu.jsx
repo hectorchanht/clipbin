@@ -307,7 +307,7 @@ const HeaderMoreMenu = () => {
                 placeholder='Gumroad license key'
                 value={licenseKey}
                 onChange={(e) => setLicenseKey(e.target.value)}
-                onKeyDown={(e) => { if (e.key === 'Enter') handleVerifyTip(); }}
+                onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.keyCode !== 229) handleVerifyTip(); }}
                 isDisabled={verifying}
                 autoComplete='off'
                 spellCheck={false}
