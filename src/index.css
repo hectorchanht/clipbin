@@ -16,3 +16,15 @@
 *::-webkit-scrollbar-track {
   background: transparent;
 }
+
+/* Dawn Design §5 (No Pure White): the Chakra ⋯ menu list is the one
+   Chakra-rendered overlay surface, and its theme paints it via the
+   --menu-bg variable (default #fff in light mode). Repoint just that
+   variable at the Dawn cream (tokens.surfaceCreamLight, #fbf8f1),
+   light mode only — the dark value (gray.700) is Chakra's and stays.
+   A theme-level baseStyle override was tried first and discarded:
+   replacing the Menu list part style collapses the part's whole base
+   style (border/shadow/padding) instead of merging with it. */
+body.chakra-ui-light .chakra-menu__menu-list {
+  --menu-bg: #fbf8f1;
+}

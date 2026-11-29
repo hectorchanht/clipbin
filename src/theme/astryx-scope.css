@@ -48,11 +48,15 @@
     rgb(52 211 153 / 0.16)
   );
 
-  /* Surfaces / text / border → the app's zinc palette. */
-  --color-background-body: light-dark(#ffffff, #09090b);
-  --color-background-surface: light-dark(#ffffff, #27272a);
-  --color-background-card: light-dark(#ffffff, #27272a);
-  --color-background-popover: light-dark(#ffffff, #27272a);
+  /* Surfaces / text / border → the app's zinc palette. Light surfaces
+     are Dawn cream #fbf8f1 (§5 No Pure White — the same value
+     @dawn-studio/astryx-theme ships; mirrors tokens.surfaceCreamLight),
+     never pure white; the app's flat, border-defined surface language
+     is unchanged, only warmer. */
+  --color-background-body: light-dark(#fbf8f1, #09090b);
+  --color-background-surface: light-dark(#fbf8f1, #27272a);
+  --color-background-card: light-dark(#fbf8f1, #27272a);
+  --color-background-popover: light-dark(#fbf8f1, #27272a);
   --color-background-muted: light-dark(#e4e4e7, #3f3f46);
   --color-text-primary: light-dark(#18181b, #f4f4f5);
   --color-text-secondary: light-dark(#3f3f46, #d4d4d8);

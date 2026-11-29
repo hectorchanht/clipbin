@@ -41,9 +41,16 @@ export const tokens = {
   borderDark: "#3f3f46",
   borderLight: "#d4d4d8",
 
+  /* Cream surface (Dawn Design §5 No Pure White — the exact cream
+     @dawn-studio/astryx-theme ships for its light surfaces). Every
+     light UI surface in the app sits on this family: page ground,
+     Astryx scope surfaces and the Chakra menu list. Foreground whites
+     (onAccent text, sponsor-strip labels) are not surfaces and stay. */
+  surfaceCreamLight: "#fbf8f1",
+
   /* Page ground + text. */
   bodyBgDark: "#09090b",
-  bodyBgLight: "#ffffff",
+  bodyBgLight: "#fbf8f1",
   textDark: "#f4f4f5",
   textLight: "#18181b",
   textSecondaryDark: "#d4d4d8",
