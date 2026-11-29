@@ -1,10 +1,13 @@
-import { Box, Button, IconButton, Input, Modal, ModalBody, ModalCloseButton, ModalContent, ModalHeader, ModalOverlay, Text } from '@chakra-ui/react';
+import { Box, Text } from '@chakra-ui/react';
+import { Button, Dialog, IconButton, TextInput } from '@astryxdesign/core';
+import { DialogHeader } from '@astryxdesign/core/Dialog';
 import { useAtom } from 'jotai';
 import { MailCheck, Send } from 'lucide-react';
 import React from 'react';
 import { api, checkBackend } from '../libs/apiClient';
 import { useData, validateEmail } from '../libs/fns';
 import { authModalOpenAtom, userAtom } from '../libs/states';
+import AstryxScope from './AstryxScope';
 
 /**
  * Redeems a magic-link token from the URL (?magic=token). Runs once on
@@ -115,13 +118,16 @@ function AuthModal() {
 
   const emailValid = validateEmail(email.trim());
 
+  // The dialog and its controls are Astryx (wave step 5); the text and
+  // layout inside stay Chakra. Astryx isDisabled is aria-only, so the
+  // submit handlers keep their own guards (verifyCode re-checks the
+  // 6-digit shape, sendMagicLink re-validates the email) — the same
+  // handler-guard pattern as the rest of the fleet.
   return (
-    <Modal isOpen={open} onClose={close} isCentered>
-      <ModalOverlay />
-      <ModalContent>
-        <ModalHeader>Sign in</ModalHeader>
-        <ModalCloseButton />
-        <ModalBody pb={6}>
+    <AstryxScope style={{ display: 'contents' }}>
+      <Dialog isOpen={open} onOpenChange={(isOpen) => { if (!isOpen) close(); }}>
+        <DialogHeader title='Sign in' onOpenChange={(isOpen) => { if (!isOpen) close(); }} />
+        <Box pb={2}>
           {backend === false ? (
             <Text fontSize='sm' color='dimmed'>
               Sign-in needs the Clipbin backend — this copy is running in local-only mode.
@@ -137,33 +143,30 @@ function AuthModal() {
                   Click the link within 15 minutes — or enter the code here:
                 </Text>
               </Box>
-              <Box
-                as='form'
-                display='flex'
-                gap={2}
-                mt={3}
+              <form
+                style={{ display: 'flex', gap: 8, marginTop: 12, alignItems: 'flex-end' }}
                 onSubmit={(e) => { e.preventDefault(); verifyCode(); }}
               >
-                <Input
-                  autoFocus
+                <TextInput
+                  label='6-digit code'
+                  isLabelHidden
+                  hasAutoFocus
                   type='text'
                   inputMode='numeric'
                   autoComplete='one-time-code'
-                  maxLength={6}
                   placeholder='6-digit code'
                   value={code}
-                  onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+                  onChange={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))}
+                  containerStyle={{ flex: 1 }}
                 />
                 <Button
+                  label='Sign in'
                   type='submit'
-                  variant='holdrPrimary'
+                  variant='primary'
                   isLoading={verifying || isLoading.auth}
                   isDisabled={!/^\d{6}$/.test(code.trim())}
-                  flexShrink={0}
-                >
-                  Sign in
-                </Button>
-              </Box>
+                />
+              </form>
               <Text fontSize='xs' color='dimmed' mt={2}>
                 Added Clipbin to your home screen? Open that app, request a code there, and type
                 it in there — the code signs in the app you type it in; the email link only signs
@@ -171,40 +174,40 @@ function AuthModal() {
               </Text>
             </Box>
           ) : (
-            <Box
-              as='form'
-              display='flex'
-              gap={2}
+            <form
+              style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}
               onSubmit={(e) => { e.preventDefault(); if (emailValid) sendMagicLink(); }}
             >
-              <Input
-                autoFocus
+              <TextInput
+                label='Email'
+                isLabelHidden
+                hasAutoFocus
                 autoComplete='email'
                 type='email'
                 placeholder='you@example.com'
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(v) => setEmail(v)}
+                containerStyle={{ flex: 1 }}
               />
               <IconButton
+                label='Send magic link'
+                tooltip='Send magic link'
                 type='submit'
-                aria-label='Send magic link'
-                title='Send magic link'
                 icon={<Send size={18} />}
-                variant='holdrPrimary'
+                variant='primary'
                 isLoading={sending || isLoading.auth}
                 isDisabled={!emailValid}
-                flexShrink={0}
               />
-            </Box>
+            </form>
           )}
           {!linkSentTo && backend !== false && (
             <Text fontSize='xs' color='dimmed' mt={2}>
               Passwordless login — we email you a sign-in link and a 6-digit code.
             </Text>
           )}
-        </ModalBody>
-      </ModalContent>
-    </Modal>
+        </Box>
+      </Dialog>
+    </AstryxScope>
   );
 }
 

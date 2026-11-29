@@ -1,22 +1,18 @@
 import {
+  Box,
   Flex,
   Icon,
   IconButton,
-  Input,
   Menu,
   MenuButton,
   MenuDivider,
   MenuItem,
   MenuList,
-  Modal,
-  ModalBody,
-  ModalContent,
-  ModalFooter,
-  ModalHeader,
-  ModalOverlay,
-  Switch,
   Text,
 } from '@chakra-ui/react';
+import { AlertDialog, Dialog, IconButton as AstryxIconButton, Switch, TextInput } from '@astryxdesign/core';
+import { DialogHeader } from '@astryxdesign/core/Dialog';
+import AstryxScope from './AstryxScope';
 import { BadgeCheck, Check, Coffee, Copy, Ellipsis, LogIn, LogOut, Pencil, Trash2, X } from 'lucide-react';
 import { useAtom } from 'jotai';
 import React from 'react';
@@ -148,10 +144,9 @@ const HeaderMoreMenu = () => {
 
   // The "Hide sponsored strip" toggle — the only way the hidden flag
   // gets set now. The stored supporter flag and license key are untouched.
-  const handleToggleHideStrip = (e) => {
-    const on = e.target.checked;
-    setSponsoredHidden(on);
-    setHideStrip(on);
+  const handleToggleHideStrip = (checked) => {
+    setSponsoredHidden(checked);
+    setHideStrip(checked);
   };
 
   const handleCopyKey = async () => {
@@ -247,52 +242,37 @@ const HeaderMoreMenu = () => {
         </MenuList>
       </Menu>
 
-      <Modal isOpen={confirmOpen} onClose={() => setConfirmOpen(false)}>
-        <ModalOverlay />
-        <ModalContent>
-          <ModalHeader>Delete all entries?</ModalHeader>
-          <ModalBody>
-            <Text>
-              This removes everything {userId ? 'from your cloud clipboard' : 'stored on this device'}. This can&apos;t be undone.
-            </Text>
-          </ModalBody>
-          <ModalFooter>
-            <IconButton
-              variant='holdr'
-              aria-label='Cancel'
-              title='Cancel'
-              icon={<X size={16} />}
-              onClick={() => setConfirmOpen(false)}
-            />
-            <IconButton
-              colorScheme='red'
-              ml={3}
-              aria-label='Delete all entries'
-              title='Delete all entries'
-              icon={<Trash2 size={16} />}
-              onClick={handleClearData}
-            />
-          </ModalFooter>
-        </ModalContent>
-      </Modal>
+      {/* Delete-all confirmation: Astryx AlertDialog owns the semantics
+          (labelled actions, no backdrop dismiss). handleClearData
+          closes it in its finally block, as before. */}
+      <AstryxScope style={{ display: 'contents' }}>
+        <AlertDialog
+          isOpen={confirmOpen}
+          onOpenChange={(isOpen) => { if (!isOpen) setConfirmOpen(false); }}
+          title='Delete all entries?'
+          description={`This removes everything ${userId ? 'from your cloud clipboard' : 'stored on this device'}. This can't be undone.`}
+          actionLabel='Delete all entries'
+          cancelLabel='Cancel'
+          onAction={handleClearData}
+        />
+      </AstryxScope>
 
-      <Modal isOpen={sponsoredOpen} onClose={() => setSponsoredOpen(false)}>
-        <ModalOverlay />
-        <ModalContent>
-          <ModalHeader>Supporter</ModalHeader>
-          <ModalBody>
+      <AstryxScope style={{ display: 'contents' }}>
+        <Dialog isOpen={sponsoredOpen} onOpenChange={(isOpen) => { if (!isOpen) setSponsoredOpen(false); }}>
+          <DialogHeader title='Supporter' onOpenChange={(isOpen) => { if (!isOpen) setSponsoredOpen(false); }} />
+          <Box>
             {isVerified ? (
               <React.Fragment>
                 <Text mb={3} fontWeight='600'>☕ You&apos;re a supporter — thanks for tipping!</Text>
-                <Flex align='center' justify='space-between' mb={1}>
-                  <Text fontSize='sm'>Hide sponsored strip</Text>
+                <Box mb={1}>
                   <Switch
-                    isChecked={hideStrip}
+                    label='Hide sponsored strip'
+                    labelPosition='start'
+                    labelSpacing='spread'
+                    value={hideStrip}
                     onChange={handleToggleHideStrip}
-                    colorScheme='teal'
-                    aria-label='Hide sponsored strip'
                   />
-                </Flex>
+                </Box>
                 <Text fontSize='xs' color='dimmed' mb={3}>
                   Supporters can hide the strip anytime.
                 </Text>
@@ -302,23 +282,29 @@ const HeaderMoreMenu = () => {
                 Tipped us on Gumroad? Enter the license key from your purchase receipt email to verify your support.
               </Text>
             )}
-            <Flex gap={2} align='center'>
-              <Input
+            <Flex gap={2} align='flex-end'>
+              {/* onEnter is the MWG-standard IME-safe Enter hook — it
+                  replaces the hand-rolled isComposing/keyCode guard
+                  this field used to carry. */}
+              <TextInput
+                label='Gumroad license key'
+                isLabelHidden
                 placeholder='Gumroad license key'
                 value={licenseKey}
-                onChange={(e) => setLicenseKey(e.target.value)}
-                onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.keyCode !== 229) handleVerifyTip(); }}
+                onChange={(v) => setLicenseKey(v)}
+                onEnter={handleVerifyTip}
                 isDisabled={verifying}
                 autoComplete='off'
-                spellCheck={false}
+                hasSpellCheck={false}
+                containerStyle={{ flex: 1 }}
               />
-              <IconButton
-                aria-label='Copy license key'
-                title='Copy the license key for reuse'
+              <AstryxIconButton
+                label='Copy license key'
+                tooltip='Copy the license key for reuse'
                 icon={copied ? <Check size={16} /> : <Copy size={16} />}
                 onClick={handleCopyKey}
                 isDisabled={!licenseKey.trim()}
-                variant='holdr'
+                variant='secondary'
               />
             </Flex>
             {copied && (
@@ -331,30 +317,29 @@ const HeaderMoreMenu = () => {
                 {verifyError}
               </Text>
             )}
-          </ModalBody>
-          <ModalFooter>
+          </Box>
+          <Flex justify='flex-end' gap={2} mt={4}>
             {isVerified ? (
-              <IconButton
-                variant='holdr'
-                aria-label='Done'
-                title='Done'
+              <AstryxIconButton
+                variant='secondary'
+                label='Done'
+                tooltip='Done'
                 icon={<Check size={16} />}
                 onClick={() => setSponsoredOpen(false)}
               />
             ) : (
               <React.Fragment>
-                <IconButton
-                  variant='holdr'
-                  aria-label='Cancel'
-                  title='Cancel'
+                <AstryxIconButton
+                  variant='secondary'
+                  label='Cancel'
+                  tooltip='Cancel'
                   icon={<X size={16} />}
                   onClick={() => setSponsoredOpen(false)}
                 />
-                <IconButton
-                  colorScheme='teal'
-                  ml={3}
-                  aria-label='Verify license key'
-                  title='Verify license key'
+                <AstryxIconButton
+                  variant='primary'
+                  label='Verify license key'
+                  tooltip='Verify license key'
                   icon={<BadgeCheck size={16} />}
                   onClick={handleVerifyTip}
                   isLoading={verifying}
@@ -362,9 +347,9 @@ const HeaderMoreMenu = () => {
                 />
               </React.Fragment>
             )}
-          </ModalFooter>
-        </ModalContent>
-      </Modal>
+          </Flex>
+        </Dialog>
+      </AstryxScope>
     </React.Fragment>
   );
 };

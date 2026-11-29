@@ -3,16 +3,13 @@ import {
   Flex,
   Grid,
   GridItem,
-  IconButton,
   Image,
-  Modal,
-  ModalBody,
-  ModalCloseButton,
-  ModalContent,
-  ModalOverlay,
   Skeleton,
   Text,
 } from '@chakra-ui/react';
+import { Dialog, IconButton } from '@astryxdesign/core';
+import { DialogHeader } from '@astryxdesign/core/Dialog';
+import AstryxScope from './AstryxScope';
 import { useAtom } from 'jotai';
 import React from 'react';
 import { useData } from '../libs/fns';
@@ -34,7 +31,9 @@ const ImageList = ({ items, loading, page, hasMore, onPrev, onNext }) => {
 
   const refresh = React.useCallback(() => setImageVersion((v) => v + 1), [setImageVersion]);
 
+  // Astryx isDisabled/isLoading are aria-only — handlers guard re-entry.
   const handleDelete = async (rec) => {
+    if (working) return;
     setWorking(true);
     setIsLoading((d) => ({ ...d, delete: true }));
     try {
@@ -51,6 +50,7 @@ const ImageList = ({ items, loading, page, hasMore, onPrev, onNext }) => {
   };
 
   const handleCopy = async (rec) => {
+    if (working) return;
     try {
       await copyImageToClipboard(rec.url, rec.mime);
       toastSuccess('Image copied to clipboard');
@@ -60,6 +60,7 @@ const ImageList = ({ items, loading, page, hasMore, onPrev, onNext }) => {
   };
 
   const handleDownload = async (rec) => {
+    if (working) return;
     try {
       const res = await fetch(rec.url);
       if (!res.ok) {
@@ -97,7 +98,7 @@ const ImageList = ({ items, loading, page, hasMore, onPrev, onNext }) => {
   }
 
   return (
-    <React.Fragment>
+    <AstryxScope style={{ display: 'contents' }}>
       <Grid templateColumns='repeat(3, 1fr)' gap={2} mt={1}>
         {items.map((r) => (
           <GridItem key={r.id}>
@@ -119,11 +120,11 @@ const ImageList = ({ items, loading, page, hasMore, onPrev, onNext }) => {
       <Flex justify='space-between' align='center' mt={1}>
         <IconButton
           size='sm'
-          variant='holdr'
-          aria-label='Previous page'
-          title='Previous page'
+          variant='secondary'
+          label='Previous page'
+          tooltip='Previous page'
           icon={<ArrowLeft size={16} />}
-          onClick={onPrev}
+          onClick={() => { if (page > 1) onPrev(); }}
           isDisabled={page <= 1}
         />
         <Text fontSize='xs' color='dimmed'>
@@ -131,57 +132,60 @@ const ImageList = ({ items, loading, page, hasMore, onPrev, onNext }) => {
         </Text>
         <IconButton
           size='sm'
-          variant='holdr'
-          aria-label='Next page'
-          title='Next page'
+          variant='secondary'
+          label='Next page'
+          tooltip='Next page'
           icon={<ArrowRight size={16} />}
-          onClick={onNext}
+          onClick={() => { if (hasMore) onNext(); }}
           isDisabled={!hasMore}
         />
       </Flex>
 
-      <Modal isOpen={!!active} onClose={() => setActive(null)} size='xl' isCentered>
-        <ModalOverlay />
-        <ModalContent>
-          <ModalCloseButton />
-          <ModalBody p={4}>
-            {active && <Image src={active.url} alt='' maxH='70vh' mx='auto' borderRadius='md' />}
-            <Flex gap={2} mt={4} justify='center'>
-              <IconButton
-                aria-label='Copy image'
-                title='Copy image'
-                icon={<Copy size={16} />}
-                variant='holdr'
-                onClick={() => handleCopy(active)}
-                isDisabled={working}
-              />
-              <IconButton
-                aria-label='Download image'
-                title='Download image'
-                icon={<Download size={16} />}
-                variant='holdr'
-                onClick={() => handleDownload(active)}
-                isDisabled={working}
-              />
-              <IconButton
-                aria-label='Delete image'
-                title='Delete image'
-                icon={<Trash2 size={16} />}
-                variant='holdrDanger'
-                onClick={() => handleDelete(active)}
-                isLoading={working}
-              />
-            </Flex>
-            <Text fontSize='xs' color='dimmed' mt={2} textAlign='center'>
-              {active?.mime}
-              {active?.width ? ` · ${active.width}×${active.height}` : ''}
-              {' · '}
-              {formatDate(active?.created_at)}
-            </Text>
-          </ModalBody>
-        </ModalContent>
-      </Modal>
-    </React.Fragment>
+      {/* Lightbox: Astryx Dialog (its header carries the close button
+          the Chakra modal drew separately). */}
+      <Dialog
+        isOpen={!!active}
+        onOpenChange={(isOpen) => { if (!isOpen) setActive(null); }}
+        width={720}
+      >
+        <DialogHeader title='Image details' onOpenChange={(isOpen) => { if (!isOpen) setActive(null); }} />
+        <div>
+          {active && <Image src={active.url} alt='' maxH='70vh' mx='auto' borderRadius='md' />}
+          <Flex gap={2} mt={4} justify='center'>
+            <IconButton
+              label='Copy image'
+              tooltip='Copy image'
+              icon={<Copy size={16} />}
+              variant='secondary'
+              onClick={() => handleCopy(active)}
+              isDisabled={working}
+            />
+            <IconButton
+              label='Download image'
+              tooltip='Download image'
+              icon={<Download size={16} />}
+              variant='secondary'
+              onClick={() => handleDownload(active)}
+              isDisabled={working}
+            />
+            <IconButton
+              label='Delete image'
+              tooltip='Delete image'
+              icon={<Trash2 size={16} />}
+              variant='destructive'
+              onClick={() => handleDelete(active)}
+              isLoading={working}
+            />
+          </Flex>
+          <Text fontSize='xs' color='dimmed' mt={2} textAlign='center'>
+            {active?.mime}
+            {active?.width ? ` · ${active.width}×${active.height}` : ''}
+            {' · '}
+            {formatDate(active?.created_at)}
+          </Text>
+        </div>
+      </Dialog>
+    </AstryxScope>
   );
 };
 

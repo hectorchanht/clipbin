@@ -1,4 +1,5 @@
-import { Flex, IconButton, Text, Textarea } from '@chakra-ui/react';
+import { Flex, Text } from '@chakra-ui/react';
+import { IconButton, TextArea } from '@astryxdesign/core';
 import { useAtom } from 'jotai';
 import { ClipboardPaste } from 'lucide-react';
 import React from 'react';
@@ -6,6 +7,7 @@ import { track } from '../libs/analytics';
 import { postData, useData } from '../libs/fns';
 import { postImage } from '../libs/imageStore';
 import { imageVersionAtom } from '../libs/states';
+import AstryxScope from './AstryxScope';
 
 /** Textarea stops growing past this and scrolls instead. */
 const MAX_GROW_PX = 200;
@@ -89,8 +91,8 @@ const ComposeRow = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const handleChange = (e) => {
-    setText(e.target.value);
+  const handleChange = (value) => {
+    setText(value);
     if (status === 'saved' || status === 'error') {
       setStatus('idle');
       setErrorMsg('');
@@ -157,29 +159,34 @@ const ComposeRow = () => {
 
   return (
     <React.Fragment>
-      <Flex gap={2} align='flex-end'>
-        <Textarea
-          ref={taRef}
-          size='sm'
-          value={text}
-          onChange={handleChange}
-          onBlur={() => saveRef.current()}
-          placeholder='Type anything to save…'
-          rows={1}
-          resize='none'
-          overflowY='auto'
-        />
-        <IconButton
-          size='sm'
-          aria-label='Save clipboard'
-          title='Save clipboard contents'
-          icon={<ClipboardPaste size={16} />}
-          variant='holdrPrimary'
-          onClick={handleSaveClipboard}
-          isLoading={isLoading.post}
-          flexShrink={0}
-        />
-      </Flex>
+      <AstryxScope style={{ display: 'contents' }}>
+        <Flex gap={2} align='flex-end'>
+          {/* Astryx TextArea forwards its ref to the native textarea,
+              so the auto-grow effect above keeps working unchanged. */}
+          <TextArea
+            ref={taRef}
+            label='New entry'
+            isLabelHidden
+            size='sm'
+            value={text}
+            onChange={handleChange}
+            onBlur={() => saveRef.current()}
+            placeholder='Type anything to save…'
+            rows={1}
+            width='100%'
+            containerStyle={{ flex: 1 }}
+          />
+          <IconButton
+            size='sm'
+            label='Save clipboard'
+            tooltip='Save clipboard contents'
+            icon={<ClipboardPaste size={16} />}
+            variant='primary'
+            onClick={handleSaveClipboard}
+            isLoading={isLoading.post}
+          />
+        </Flex>
+      </AstryxScope>
 
       {/* One-line teaching hint: the icon button grabs the OS clipboard. */}
       <Flex align='center' gap={1.5} mt={1.5} color='dimmed'>

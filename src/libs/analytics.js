@@ -13,8 +13,13 @@
  *
  * PRIVACY: never pass paste contents, emails, names, license keys, tokens,
  * or any other PII/secrets as event names or properties.
+ *
+ * posthog-js is loaded with a dynamic import (React 19 / Vite wave,
+ * 2026-11-29): it is one of the heaviest modules in the bundle and is
+ * never needed for first paint, so it ships as a separate async chunk.
+ * Events fired before the chunk lands are dropped — the same contract
+ * as the old no-op-until-init, just with a slightly longer runway.
  */
-import posthog from 'posthog-js';
 
 // Public client key for the shared dawn-studio PostHog project — safe to
 // embed in the frontend bundle.
@@ -23,7 +28,8 @@ const DEFAULT_HOST = 'https://us.i.posthog.com';
 
 const FIRST_OPEN_KEY = 'clipbin_posthog_first_open';
 
-let initialized = false;
+let posthog = null;
+let initStarted = false;
 
 const trackFirstOpen = () => {
   try {
@@ -42,33 +48,36 @@ const trackFirstOpen = () => {
 
 /** Call once at app startup (browser only). Safe to call twice. */
 export const initAnalytics = () => {
-  if (initialized || typeof window === 'undefined') return;
-  const key = process.env.REACT_APP_POSTHOG_KEY || DEFAULT_KEY;
-  const host = process.env.REACT_APP_POSTHOG_HOST || DEFAULT_HOST;
+  if (initStarted || typeof window === 'undefined') return;
+  const key = import.meta.env.REACT_APP_POSTHOG_KEY || DEFAULT_KEY;
+  const host = import.meta.env.REACT_APP_POSTHOG_HOST || DEFAULT_HOST;
   if (!key) return;
-  try {
-    posthog.init(key, {
-      api_host: host,
-      autocapture: false,
-      capture_pageview: true,
-      capture_pageleave: true,
-      disable_session_recording: true, // session replay OFF (privacy + cost)
+  initStarted = true;
+  import('posthog-js')
+    .then((mod) => {
+      posthog = mod.default;
+      posthog.init(key, {
+        api_host: host,
+        autocapture: false,
+        capture_pageview: true,
+        capture_pageleave: true,
+        disable_session_recording: true, // session replay OFF (privacy + cost)
+      });
+      // Super property so the shared-project data stays queryable per app.
+      posthog.register({ app: 'clipbin' });
+      trackFirstOpen();
+    })
+    .catch(() => {
+      /* analytics must never break the app */
     });
-    // Super property so the shared-project data stays queryable per app.
-    posthog.register({ app: 'clipbin' });
-    initialized = true;
-    trackFirstOpen();
-  } catch {
-    /* analytics must never break the app */
-  }
 };
 
 /**
- * Capture a custom event. No-op until initAnalytics() runs.
+ * Capture a custom event. No-op until initAnalytics() has loaded PostHog.
  * NEVER pass paste contents, emails, keys, or other PII in props.
  */
 export const track = (event, props) => {
-  if (!initialized || typeof window === 'undefined') return;
+  if (!posthog || typeof window === 'undefined') return;
   try {
     posthog.capture(event, props);
   } catch {

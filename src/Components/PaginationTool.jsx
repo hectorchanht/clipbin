@@ -1,7 +1,9 @@
-import { Flex, IconButton, Select, Text } from '@chakra-ui/react';
+import { Flex, Text } from '@chakra-ui/react';
+import { IconButton, Selector } from '@astryxdesign/core';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import React from 'react';
 import { useData } from '../libs/fns';
+import AstryxScope from './AstryxScope';
 
 const PAGE_SIZES = [5, 10, 20, 50, 100];
 
@@ -10,52 +12,63 @@ const PaginationTool = () => {
 
   const { currentPage, pageSize } = setting;
 
-  const handleSelectChange = (e) => {
-    const size = Number(e.target.value);
+  const handleSelectChange = (value) => {
+    const size = Number(value);
     if (size < 1) return;
     setSetting((d) => ({ ...d, pageSize: size, currentPage: 1 }));
   };
 
+  // Astryx isDisabled is aria-only, so the click handlers keep the
+  // bounds guards themselves (fleet handler-guard pattern).
+  const goPrev = () => {
+    if (currentPage <= 1) return;
+    setSetting((d) => ({ ...d, currentPage: d.currentPage - 1 }));
+  };
+  const goNext = () => {
+    if (!hasMore) return;
+    setSetting((d) => ({ ...d, currentPage: d.currentPage + 1 }));
+  };
+
   return (
-    <Flex align='center' gap={2}>
-      <IconButton
-        size='sm'
-        aria-label='Previous page'
-        title='Previous page'
-        icon={<ArrowLeft size={16} />}
-        variant='holdr'
-        isLoading={isLoading.get}
-        isDisabled={currentPage <= 1}
-        onClick={() => setSetting((d) => ({ ...d, currentPage: d.currentPage - 1 }))}
-      />
+    <AstryxScope style={{ display: 'contents' }}>
+      <Flex align='center' gap={2}>
+        <IconButton
+          size='sm'
+          label='Previous page'
+          tooltip='Previous page'
+          icon={<ArrowLeft size={16} />}
+          variant='secondary'
+          isLoading={isLoading.get}
+          isDisabled={currentPage <= 1}
+          onClick={goPrev}
+        />
 
-      <Text fontSize='xs' color='dimmed' whiteSpace='nowrap'>
-        Page {currentPage}
-      </Text>
+        <Text fontSize='xs' color='dimmed' whiteSpace='nowrap'>
+          Page {currentPage}
+        </Text>
 
-      <Select
-        size='sm'
-        aria-label='Entries per page'
-        title='Entries per page'
-        placeholder={`page size: ${pageSize}`}
-        onChange={handleSelectChange}
-        value={PAGE_SIZES.includes(pageSize) ? pageSize : ''}
-        maxW='120px'
-      >
-        {PAGE_SIZES.map((d) => <option key={d} value={d}>{d}</option>)}
-      </Select>
+        <Selector
+          label='Entries per page'
+          isLabelHidden
+          options={PAGE_SIZES.map((d) => ({ value: String(d), label: String(d) }))}
+          value={String(pageSize)}
+          onChange={handleSelectChange}
+          size='sm'
+          width={88}
+        />
 
-      <IconButton
-        size='sm'
-        aria-label='Next page'
-        title='Next page'
-        icon={<ArrowRight size={16} />}
-        variant='holdr'
-        isDisabled={!hasMore}
-        isLoading={isLoading.get}
-        onClick={() => setSetting((d) => ({ ...d, currentPage: d.currentPage + 1 }))}
-      />
-    </Flex>
+        <IconButton
+          size='sm'
+          label='Next page'
+          tooltip='Next page'
+          icon={<ArrowRight size={16} />}
+          variant='secondary'
+          isDisabled={!hasMore}
+          isLoading={isLoading.get}
+          onClick={goNext}
+        />
+      </Flex>
+    </AstryxScope>
   );
 };
 

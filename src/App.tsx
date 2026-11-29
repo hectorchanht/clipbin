@@ -12,6 +12,7 @@ import WordmarkLogo from "./Components/WordmarkLogo";
 import { ColorModeSwitcher } from "./ColorModeSwitcher";
 import { useDataLoader, useSettingsSync } from './libs/fns';
 import { useAuthSession } from './libs/useAuthSession';
+import { tokens } from './theme/tokens';
 
 /**
  * Holdr-style button variants: bordered icon buttons with hover tooltips
@@ -20,47 +21,47 @@ import { useAuthSession } from './libs/useAuthSession';
 const holdrBtn = (props: any) =>
   props.colorMode === 'dark'
     ? {
-        border: '1px solid #3f3f46',
-        bg: '#27272a',
-        color: '#d4d4d8',
+        border: `1px solid ${tokens.borderDark}`,
+        bg: tokens.surfaceDark,
+        color: tokens.textSecondaryDark,
         borderRadius: '0.5rem',
-        _hover: { bg: '#3f3f46', _disabled: { bg: '#27272a' } },
-        _active: { bg: '#52525b' },
+        _hover: { bg: tokens.surfaceDarkHover, _disabled: { bg: tokens.surfaceDark } },
+        _active: { bg: tokens.surfaceDarkActive },
       }
     : {
-        border: '1px solid #d4d4d8',
-        bg: '#e4e4e7',
-        color: '#3f3f46',
+        border: `1px solid ${tokens.borderLight}`,
+        bg: tokens.surfaceLight,
+        color: tokens.textSecondaryLight,
         borderRadius: '0.5rem',
-        _hover: { bg: '#d4d4d8', _disabled: { bg: '#e4e4e7' } },
-        _active: { bg: '#a1a1aa' },
+        _hover: { bg: tokens.surfaceLightHover, _disabled: { bg: tokens.surfaceLight } },
+        _active: { bg: tokens.surfaceLightActive },
       };
 
 const holdrDanger = (props: any) =>
   props.colorMode === 'dark'
     ? {
-        border: '1px solid #7f1d1d',
-        bg: '#27272a',
-        color: '#f87171',
+        border: `1px solid ${tokens.dangerBorderDark}`,
+        bg: tokens.surfaceDark,
+        color: tokens.dangerTextDark,
         borderRadius: '0.5rem',
-        _hover: { bg: '#3f3f46', _disabled: { bg: '#27272a' } },
-        _active: { bg: '#52525b' },
+        _hover: { bg: tokens.surfaceDarkHover, _disabled: { bg: tokens.surfaceDark } },
+        _active: { bg: tokens.surfaceDarkActive },
       }
     : {
-        border: '1px solid #fecaca',
-        bg: '#fef2f2',
-        color: '#dc2626',
+        border: `1px solid ${tokens.dangerBorderLight}`,
+        bg: tokens.dangerSurfaceLight,
+        color: tokens.dangerTextLight,
         borderRadius: '0.5rem',
-        _hover: { bg: '#fee2e2', _disabled: { bg: '#fef2f2' } },
-        _active: { bg: '#fecaca' },
+        _hover: { bg: tokens.dangerHoverLight, _disabled: { bg: tokens.dangerSurfaceLight } },
+        _active: { bg: tokens.dangerBorderLight },
       };
 
 const holdrPrimary = () => ({
-  bg: '#047857',
-  color: '#fff',
+  bg: tokens.accent,
+  color: tokens.onAccent,
   borderRadius: '0.5rem',
-  _hover: { bg: '#059669', _disabled: { bg: '#047857' } },
-  _active: { bg: '#065f46' },
+  _hover: { bg: tokens.accentHover, _disabled: { bg: tokens.accent } },
+  _active: { bg: tokens.accentActive },
 });
 
 const theme = extendTheme({
@@ -70,15 +71,15 @@ const theme = extendTheme({
     colors: {
       dimmed: {
         default: 'dimmed',
-        _dark: '#a1a1aa',
+        _dark: tokens.textDimmedDark,
       },
     },
   },
   styles: {
     global: (props: any) => ({
       body: {
-        bg: props.colorMode === 'dark' ? '#09090b' : '#ffffff',
-        color: props.colorMode === 'dark' ? '#f4f4f5' : '#18181b',
+        bg: props.colorMode === 'dark' ? tokens.bodyBgDark : tokens.bodyBgLight,
+        color: props.colorMode === 'dark' ? tokens.textDark : tokens.textLight,
       },
     }),
   },

@@ -1,4 +1,6 @@
-/* Slim scrollbars to match the Holdr-style dark theme */
+/* Slim scrollbars to match the Holdr-style dark theme.
+   The thumb colour mirrors tokens.scrollbarThumb in src/theme/tokens.ts
+   (the app's single palette source). */
 * {
   scrollbar-width: thin;
   scrollbar-color: #3f3f46 transparent;

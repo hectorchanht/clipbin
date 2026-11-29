@@ -1,10 +1,12 @@
-import { Flex, IconButton, Input, Spacer, Text } from '@chakra-ui/react';
+import { Flex, Input, Spacer, Text } from '@chakra-ui/react';
+import { IconButton } from '@astryxdesign/core';
 import { useAtom } from 'jotai';
 import { ImagePlus } from 'lucide-react';
 import React from 'react';
 import { useData } from '../libs/fns';
 import { postImage } from '../libs/imageStore';
 import { imageVersionAtom } from '../libs/states';
+import AstryxScope from './AstryxScope';
 
 /**
  * Image capture, compact: one row — "Images" label plus a single
@@ -71,6 +73,7 @@ const PostImage = () => {
   }, [saveFiles]);
 
   return (
+   <AstryxScope style={{ display: 'contents' }}>
     <Flex
       align='center'
       border='2px dashed'
@@ -95,12 +98,12 @@ const PostImage = () => {
       <Spacer />
       <IconButton
         size='sm'
-        aria-label='Upload images'
-        title='Upload images — you can also paste or drop them anywhere'
+        label='Upload images'
+        tooltip='Upload images — you can also paste or drop them anywhere'
         icon={<ImagePlus size={16} />}
-        variant='holdr'
+        variant='secondary'
         isLoading={busy}
-        onClick={() => inputRef.current?.click()}
+        onClick={() => { if (!busy) inputRef.current?.click(); }}
       />
       <Input
         ref={inputRef}
@@ -114,6 +117,7 @@ const PostImage = () => {
         }}
       />
     </Flex>
+   </AstryxScope>
   );
 };
 

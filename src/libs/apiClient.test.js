@@ -10,17 +10,17 @@ test('checkBackend is false when fetch is unavailable', async () => {
 });
 
 test('checkBackend is true when the session endpoint answers', async () => {
-  global.fetch = jest.fn(async () => ({ status: 401 }));
+  global.fetch = vi.fn(async () => ({ status: 401 }));
   await expect(checkBackend()).resolves.toBe(true);
 });
 
 test('checkBackend is false on 404 (static host without Functions)', async () => {
-  global.fetch = jest.fn(async () => ({ status: 404 }));
+  global.fetch = vi.fn(async () => ({ status: 404 }));
   await expect(checkBackend()).resolves.toBe(false);
 });
 
 test('api returns parsed JSON on success', async () => {
-  global.fetch = jest.fn(async () => ({
+  global.fetch = vi.fn(async () => ({
     ok: true,
     status: 200,
     json: async () => ({ items: [1, 2] }),
@@ -33,7 +33,7 @@ test('api returns parsed JSON on success', async () => {
 });
 
 test('api throws ApiError with the server message on failure', async () => {
-  global.fetch = jest.fn(async () => ({
+  global.fetch = vi.fn(async () => ({
     ok: false,
     status: 429,
     json: async () => ({ error: 'Too many requests' }),
@@ -45,7 +45,7 @@ test('api throws ApiError with the server message on failure', async () => {
 });
 
 test('api throws ApiError when the network fails', async () => {
-  global.fetch = jest.fn(async () => {
+  global.fetch = vi.fn(async () => {
     throw new TypeError('fetch failed');
   });
   await expect(api('/clips')).rejects.toThrow(/could not reach the server/i);

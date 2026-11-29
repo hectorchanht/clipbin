@@ -1,8 +1,16 @@
 import { ColorModeScript } from "@chakra-ui/react"
 import * as React from "react"
-import ReactDOM from "react-dom"
+import { createRoot } from "react-dom/client"
 import { App } from "./App"
 import "./index.css"
+// Astryx (fleet optimization wave step 5): the compiled StyleX sheet +
+// the Dawn theme load AFTER the app sheet — cascade layers give
+// later-declared layers higher priority, so Astryx component classes
+// are never stripped by app-level styles (the pilot's make-or-break
+// rule). The scope sheet (brand mapping + mode following) loads last.
+import "@astryxdesign/core/astryx.css"
+import "@dawn-studio/astryx-theme/theme.css"
+import "./theme/astryx-scope.css"
 import { initAnalytics } from "./libs/analytics"
 import reportWebVitals from "./reportWebVitals"
 
@@ -27,16 +35,15 @@ const WELCOME_MESSAGE = `
 https://github.com/hectorchanht/rushbin-clipboard
 `;
 
-ReactDOM.render(
+createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <ColorModeScript />
     <App />
   </React.StrictMode>,
-  document.getElementById("root"),
 )
 
 // The PWA service worker (/sw.js in public/) is registered from
-// public/index.html. The CRA template's serviceWorker.unregister() call was
+// index.html. The CRA template's serviceWorker.unregister() call was
 // removed so it doesn't unregister that worker on every boot.
 
 // If you want to start measuring performance in your app, pass a function

@@ -1,9 +1,10 @@
-// Clipbin service worker — offline app-shell cache (PWA sweep 2026-10-24).
+// Clipbin service worker — offline app-shell cache (PWA sweep 2026-10-24;
+// cache v2 + /assets/ prefix added in the React 19 / Vite wave 2026-11-29).
 // Navigations: network-first so new deploys land immediately; offline falls
-// back to the cached shell. Hashed /static/ assets + images: stale-while-
+// back to the cached shell. Hashed /assets/ assets + images: stale-while-
 // revalidate. /api/ (Pages Functions) and non-GET requests are NEVER
 // intercepted, so clipboard sync traffic always goes straight to network.
-const CACHE = "clipbin-v1";
+const CACHE = "clipbin-v2";
 const CORE = [
   "/",
   "/manifest.json",
@@ -56,6 +57,7 @@ self.addEventListener("fetch", (event) => {
   }
 
   const cacheable =
+    url.pathname.startsWith("/assets/") ||
     url.pathname.startsWith("/static/") ||
     url.pathname === "/manifest.json" ||
     /\.(?:png|jpg|jpeg|svg|ico|webp|css|js|woff2?)$/.test(url.pathname);

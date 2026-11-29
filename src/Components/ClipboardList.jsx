@@ -1,9 +1,11 @@
-import { Flex, Grid, GridItem, IconButton, Skeleton, Text, Textarea } from '@chakra-ui/react';
+import { Flex, Grid, GridItem, Skeleton, Text } from '@chakra-ui/react';
+import { IconButton, TextArea } from '@astryxdesign/core';
 import { Check, Copy, Trash2, X } from 'lucide-react';
 import React from 'react';
 import { track } from '../libs/analytics';
 import useClipboard from '../libs/useClipboard';
 import { deleteData, patchData, useData } from '../libs/fns';
+import AstryxScope from './AstryxScope';
 
 const LocalGrid = ({ children, ...rest }) => (
   <Grid
@@ -52,7 +54,10 @@ const ClipboardRow = ({ entry }) => {
   const isEditing = setting.isEditing;
   const isDirty = draft !== entry.val;
 
+  // Astryx isDisabled/isLoading are aria-only, so the handlers keep
+  // their own re-entry guards (fleet handler-guard pattern).
   const handleSaveEdit = async () => {
+    if (saving) return;
     setSaving(true);
     try {
       await patchData({ id: entry.id, val: draft }, userId);
@@ -65,9 +70,13 @@ const ClipboardRow = ({ entry }) => {
     }
   };
 
-  const handleCancelEdit = () => setDraft(entry.val);
+  const handleCancelEdit = () => {
+    if (saving) return;
+    setDraft(entry.val);
+  };
 
   const handleDelete = async () => {
+    if (isLoading.delete) return;
     setIsLoading((d) => ({ ...d, delete: true }));
     try {
       await deleteData(entry.id, userId);
@@ -88,31 +97,34 @@ const ClipboardRow = ({ entry }) => {
     <React.Fragment>
       <GridItem rowSpan={1}>
         <IconButton
-          aria-label='Copy to clipboard'
-          title='Copy to clipboard'
+          label='Copy to clipboard'
+          tooltip='Copy to clipboard'
           icon={<Copy size={16} />}
           size='sm'
-          variant='holdr'
+          variant='secondary'
           onClick={() => { track('paste_copied'); copyToClipboard(entry.val); }}
         />
       </GridItem>
       <GridItem colSpan={1}>
         <IconButton
-          aria-label='Delete entry'
-          title='Delete entry'
+          label='Delete entry'
+          tooltip='Delete entry'
           icon={<Trash2 size={16} />}
           size='sm'
-          variant='holdrDanger'
+          variant='destructive'
           onClick={handleDelete}
           isLoading={isLoading.delete}
         />
       </GridItem>
       <GridItem colSpan={4}>
-        <Textarea
+        <TextArea
+          label='Clipboard entry'
+          isLabelHidden
           size='sm'
           value={isEditing ? draft : entry.val}
           isReadOnly={!isEditing}
-          onChange={isEditing ? (e) => setDraft(e.target.value) : undefined}
+          onChange={isEditing ? (v) => setDraft(v) : undefined}
+          width='100%'
         />
         <Text fontSize='xs' color='dimmed' mt={1}>
           {formatDate(entry.created_at)}
@@ -121,18 +133,18 @@ const ClipboardRow = ({ entry }) => {
           <Flex gap={2} mt={2}>
             <IconButton
               size='sm'
-              variant='holdrPrimary'
-              aria-label='Save edit'
-              title='Save edit'
+              variant='primary'
+              label='Save edit'
+              tooltip='Save edit'
               icon={<Check size={16} />}
               isLoading={saving}
               onClick={handleSaveEdit}
             />
             <IconButton
               size='sm'
-              variant='holdr'
-              aria-label='Cancel edit'
-              title='Cancel edit'
+              variant='secondary'
+              label='Cancel edit'
+              tooltip='Cancel edit'
               icon={<X size={16} />}
               isDisabled={saving}
               onClick={handleCancelEdit}
@@ -160,11 +172,13 @@ const ClipboardList = () => {
   }
 
   return (
-    <LocalGrid>
-      {data.map((d) => (
-        <ClipboardRow key={d.id} entry={d} />
-      ))}
-    </LocalGrid>
+    <AstryxScope style={{ display: 'contents' }}>
+      <LocalGrid>
+        {data.map((d) => (
+          <ClipboardRow key={d.id} entry={d} />
+        ))}
+      </LocalGrid>
+    </AstryxScope>
   );
 };
 

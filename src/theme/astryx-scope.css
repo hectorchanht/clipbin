@@ -1,0 +1,101 @@
+/*
+ * Astryx scope wiring for Clipbin (fleet optimization wave step 5,
+ * 2026-11-29).
+ *
+ * Import order (src/index.tsx): the app's index.css FIRST, then
+ * @astryxdesign/core/astryx.css, then @dawn-studio/astryx-theme/theme.css,
+ * then this file. The pilot's make-or-break rule: Astryx CSS comes after
+ * the app sheet so its cascade layers win over app-level element styles.
+ * (Clipbin has no Tailwind preflight, but Chakra's Emotion-injected CSS
+ * reset IS unlayered and DOES contest Astryx elements — the
+ * revert-layer shield at the bottom of this file is what settles that;
+ * proven by computed-style checks in Chromium, both modes.)
+ *
+ * Scoping: only control subtrees are wrapped in
+ * [data-astryx-theme="dawn"].astryx-scope — never whole pages — because
+ * the theme's reset layer restyles h1–h6/p/small/code/hr inside a scope.
+ * (Chakra Text inside a scope keeps its Emotion styles: unlayered author
+ * CSS outranks layered CSS, so app typography is safe either way.)
+ *
+ * Mode: Chakra owns the app's color mode (ColorModeScript +
+ * useColorMode, localStorage 'chakra-ui-color-mode', dark default with
+ * system preference). It marks the mode with a chakra-ui-dark /
+ * chakra-ui-light class; the scope's color-scheme follows that class,
+ * which is what flips the theme's light-dark() tokens.
+ *
+ * Brand mapping (RealUFO/PennyVest precedent): Clipbin's brand is
+ * emerald (#047857, the auth brand colour), not Dawn teal. Inside
+ * scopes ONLY, the accent token family is re-pointed at the values in
+ * src/theme/tokens.ts so Astryx controls speak Clipbin's accent;
+ * surfaces/text/border map to the app's own zinc palette so fields sit
+ * in the app's surface system. The canonical Dawn values stay in
+ * @dawn-studio/astryx-theme — nothing here forks them app-wide.
+ */
+
+.astryx-scope {
+  color-scheme: dark;
+
+  /* §8 accent family → Clipbin emerald (mirrors src/theme/tokens.ts).
+     The primary fill is #047857 in both modes — the app's primary
+     buttons have always been white-on-#047857 (≈5.2:1). Text/icon
+     accents brighten on the dark ground (emerald-400, ≈8:1). */
+  --color-accent: #047857;
+  --color-on-accent: #ffffff;
+  --color-text-accent: light-dark(#047857, #34d399);
+  --color-icon-accent: light-dark(#047857, #34d399);
+  --color-accent-muted: light-dark(
+    rgb(4 120 87 / 0.14),
+    rgb(52 211 153 / 0.16)
+  );
+
+  /* Surfaces / text / border → the app's zinc palette. */
+  --color-background-body: light-dark(#ffffff, #09090b);
+  --color-background-surface: light-dark(#ffffff, #27272a);
+  --color-background-card: light-dark(#ffffff, #27272a);
+  --color-background-popover: light-dark(#ffffff, #27272a);
+  --color-background-muted: light-dark(#e4e4e7, #3f3f46);
+  --color-text-primary: light-dark(#18181b, #f4f4f5);
+  --color-text-secondary: light-dark(#3f3f46, #d4d4d8);
+  --color-text-disabled: #a1a1aa;
+  --color-border: light-dark(#d4d4d8, #3f3f46);
+
+  /* Type → the app's (Chakra default) font stack. */
+  --font-family-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica,
+    Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+  --font-family-heading: -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
+    "Segoe UI Symbol";
+}
+
+/* Chakra's light mode flips the scope's token mode. (ColorModeScript
+   puts the class on <body>; the <html> selector covers the provider's
+   documentElement variant — both are the app's own mode signal.) */
+body.chakra-ui-light .astryx-scope,
+html.chakra-ui-light .astryx-scope {
+  color-scheme: light;
+}
+
+/* The compose/entry textareas keep the app's no-manual-resize behaviour
+   (the compose row auto-grows via JS instead). Astryx TextArea has no
+   resize prop, so the native element is pinned inside scopes. */
+.astryx-scope textarea {
+  resize: none;
+}
+
+/* Chakra-reset shield (the Chakra form of RealUFO's TW3 revert-layer
+   shield): Chakra injects its CSS reset through Emotion at runtime —
+   UNLAYERED author styles, which outrank every layered StyleX rule no
+   matter the specificity. Inside a scope that silently strips Astryx
+   control paint: `button { background: transparent; padding: 0 }`,
+   `:where(button, input, ...) { padding: 0 }` and
+   `:where(*) { border-width: 0 }`. These unlayered rules win their
+   cascade on specificity, and `revert-layer` hands the property back
+   to the value the Astryx layers compute — no values are mirrored, so
+   the shield cannot drift from the design system. */
+.astryx-scope :where(button, input, textarea, select) {
+  background-color: revert-layer;
+  padding: revert-layer;
+}
+.astryx-scope :where(*, *::before, *::after) {
+  border-width: revert-layer;
+}
