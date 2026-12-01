@@ -37,3 +37,6 @@ export const imageVersionAtom = atom(0);
 
 /** Opens the magic-link sign-in modal (triggered from the header ⋯ menu). */
 export const authModalOpenAtom = atom(false);
+
+/** Opens the Clipbin Pro dialog (header ⋯ menu, or a locked share option). */
+export const proDialogOpenAtom = atom(false);

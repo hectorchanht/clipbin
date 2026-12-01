@@ -7,11 +7,15 @@ import HeaderMoreMenu from "./Components/HeaderMoreMenu";
 import ImageSection from "./Components/ImageSection";
 import PaginationTool from "./Components/PaginationTool";
 import PostImage from "./Components/PostImage";
+import ProDialog from "./Components/ProDialog";
+import ShareView from "./Components/ShareView";
 import SponsoredStrip from "./Components/SponsoredStrip";
 import WordmarkLogo from "./Components/WordmarkLogo";
 import { ColorModeSwitcher } from "./ColorModeSwitcher";
 import { useDataLoader, useSettingsSync } from './libs/fns';
 import { useAuthSession } from './libs/useAuthSession';
+import { useBillingSync } from './libs/billing';
+import { useToast } from '@chakra-ui/react';
 import { tokens } from './theme/tokens';
 
 /**
@@ -98,8 +102,36 @@ const theme = extendTheme({
 const DataLoader = () => {
   useDataLoader();
   useSettingsSync();
+  useBillingSync();
+  useCheckoutReturn();
   return null;
 };
+
+// Back from Stripe Checkout (?pro=success|cancel): say so once, then
+// drop the query so a reload doesn't repeat it. The plan itself is read
+// from the server (webhook-written), never from this query string.
+const useCheckoutReturn = () => {
+  const toast = useToast();
+  React.useEffect(() => {
+    const url = new URL(window.location.href);
+    const pro = url.searchParams.get('pro');
+    if (!pro) return;
+    url.searchParams.delete('pro');
+    window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+    toast(
+      pro === 'success'
+        ? { status: 'success', title: 'Welcome to Clipbin Pro', description: 'It can take a few seconds to show up.' }
+        : { status: 'info', title: 'Checkout cancelled — nothing was charged.' }
+    );
+  }, [toast]);
+};
+
+/** The standalone encrypted-share viewer at /s. */
+export const ShareApp = () => (
+  <ChakraProvider theme={theme}>
+    <ShareView />
+  </ChakraProvider>
+);
 
 const AppHeader = () => {
   return (
@@ -124,6 +156,7 @@ export const App = () => {
         <AppHeader />
         <SponsoredStrip />
         <Auth />
+        <ProDialog />
 
         <Stack spacing={1.5} mt={1} flex={1}>
           <PostImage />

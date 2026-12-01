@@ -13,6 +13,8 @@ Paste text **or images** and save them **locally** (browser localStorage, works 
 - ✏️ Edit saved entries (toggle with the green edit button in the toolbar)
 - 📄 Pagination with page-size control
 - 🌗 Dark mode by default (follows system)
+- 🔐 **Encrypted, expiring share links** — share any clip as a private link that deletes itself. The clip is encrypted in your browser (AES-256-GCM) and the key lives only in the link's `#fragment`, which browsers never send to a server, so Clipbin stores ciphertext it cannot read. Pick an expiry (10 min – 1 day free) and burn-after-reading.
+- ✨ **Clipbin Pro — US$6/mo** — everything above stays free; Pro adds share links that last up to 30 days, open up to 100 times, and hold up to 1 MB.
 
 ## How to run
 
@@ -33,6 +35,13 @@ The app works out of the box with no credentials (local-only mode). Cloud sync r
 4. In Settings → Environment variables, add secret `RESEND_API_KEY` (Resend, sending access) and optional plain var `MAGIC_LINK_FROM` (e.g. `Clipbin <hello@clipbin.lol>` — the domain must be verified in Resend)
 
 Auth is passwordless (Dawn APP AUTH STANDARD): the app POSTs the email to `/api/auth/magic-link`, the Function creates ONE login intent — a single-use 15-minute magic link plus a 6-digit code on the same row — and emails both via Resend in the united `@dawn-studio/auth` template; the SPA redeems the link at `/api/auth/verify` or the code at `/api/auth/verify-code` (the code is typed into the app itself, so it also signs in the installed home-screen app, whose cookie jar the browser session can't reach) and gets an httpOnly session cookie. Using either credential burns the other; the code dies after 5 wrong attempts. Rate limits (3 per email / 10 min) are enforced in D1.
+
+### Share links + Pro
+
+- `POST /api/shares` stores ciphertext only (`shares` table); `GET /api/shares/:id` returns metadata without counting a view (so link previews can't burn a link); `POST /api/shares/:id` takes one view atomically and deletes the row on its last view; `DELETE` revokes (owner session or the creator's delete token). Plan limits are enforced server-side in `functions/_plans.js`.
+- The new tables (`d1/migrations/0003_shares_billing.sql`) are also created at runtime by `functions/_schema.js` (idempotent `CREATE ... IF NOT EXISTS`), so a deploy does not wait on a console paste.
+- Pro billing: D1 `subscriptions` is the source of truth, Stripe is only the payment rail. Billing stays OFF (the app says "Pro checkout opens soon") until these are set on the Pages project: `STRIPE_SECRET_KEY`, `STRIPE_PRICE_PRO` (a US$6/month recurring price), `STRIPE_WEBHOOK_SECRET` (webhook endpoint `https://clipbin.lol/api/billing/webhook`, events `checkout.session.completed`, `customer.subscription.created|updated|deleted`). Then redeploy (Pages env vars apply on the next deployment).
+- Tests: `npm run test:api` (handlers against a real-migration SQLite D1), `npm test` (browser crypto), `npm run test:e2e -- <base-url>` (headless Chrome: create → open → burn, plaintext/key never leave the browser).
 
 ### Deploy
 

@@ -27,3 +27,7 @@ yarn-error.log*
 # Dawn internal - never commit planning or internal docs (2026-11-19)
 .planning/
 plans/
+
+# local Cloudflare dev state / secrets (wrangler pages dev)
+.wrangler/
+.dev.vars

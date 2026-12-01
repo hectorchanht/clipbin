@@ -1,7 +1,7 @@
 import { ColorModeScript } from "@chakra-ui/react"
 import * as React from "react"
 import { createRoot } from "react-dom/client"
-import { App } from "./App"
+import { App, ShareApp } from "./App"
 import "./index.css"
 // Astryx (fleet optimization wave step 5): the compiled StyleX sheet +
 // the Dawn theme load AFTER the app sheet — cascade layers give
@@ -35,10 +35,18 @@ const WELCOME_MESSAGE = `
 https://github.com/hectorchanht/rushbin-clipboard
 `;
 
+// A different share link pasted into an open /s tab only changes the
+// #fragment (no page load) — start the viewer over for the new link.
+if (window.location.pathname === "/s") {
+  window.addEventListener("hashchange", () => window.location.reload())
+}
+
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <ColorModeScript />
-    <App />
+    {/* /s#<id>.<key> is an encrypted share link: a standalone viewer,
+        no clipboard data loaded. Pages serves index.html for /s (SPA). */}
+    {window.location.pathname === "/s" ? <ShareApp /> : <App />}
   </React.StrictMode>,
 )
 

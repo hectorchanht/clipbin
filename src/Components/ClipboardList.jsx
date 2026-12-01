@@ -1,11 +1,13 @@
 import { Flex, Grid, GridItem, Skeleton, Text } from '@chakra-ui/react';
 import { IconButton, TextArea } from '@astryxdesign/core';
-import { Check, Copy, Trash2, X } from 'lucide-react';
+import { Check, Copy, Link2, Trash2, X } from 'lucide-react';
 import React from 'react';
 import { track } from '../libs/analytics';
 import useClipboard from '../libs/useClipboard';
 import { deleteData, patchData, useData } from '../libs/fns';
 import AstryxScope from './AstryxScope';
+import ShareDialog from './ShareDialog';
+import { checkBackend } from '../libs/apiClient';
 
 const LocalGrid = ({ children, ...rest }) => (
   <Grid
@@ -50,6 +52,9 @@ const ClipboardRow = ({ entry }) => {
   } = useData();
   const [draft, setDraft] = React.useState(entry.val);
   const [saving, setSaving] = React.useState(false);
+  const [shareOpen, setShareOpen] = React.useState(false);
+  const [backend, setBackend] = React.useState(false);
+  React.useEffect(() => { checkBackend().then(setBackend); }, []);
 
   const isEditing = setting.isEditing;
   const isDirty = draft !== entry.val;
@@ -126,9 +131,22 @@ const ClipboardRow = ({ entry }) => {
           onChange={isEditing ? (v) => setDraft(v) : undefined}
           width='100%'
         />
-        <Text fontSize='xs' color='dimmed' mt={1}>
-          {formatDate(entry.created_at)}
-        </Text>
+        <Flex align='center' justify='space-between' mt={1}>
+          <Text fontSize='xs' color='dimmed'>
+            {formatDate(entry.created_at)}
+          </Text>
+          {backend && (
+            <IconButton
+              label='Share as a private link'
+              tooltip='Share as an encrypted, expiring link'
+              icon={<Link2 size={14} />}
+              size='sm'
+              variant='ghost'
+              onClick={() => setShareOpen(true)}
+            />
+          )}
+        </Flex>
+        {shareOpen && <ShareDialog text={entry.val} isOpen={shareOpen} onClose={() => setShareOpen(false)} />}
         {isEditing && isDirty && (
           <Flex gap={2} mt={2}>
             <IconButton

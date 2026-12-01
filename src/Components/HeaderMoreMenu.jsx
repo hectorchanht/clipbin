@@ -13,14 +13,15 @@ import {
 import { AlertDialog, Dialog, IconButton as AstryxIconButton, Switch, TextInput } from '@astryxdesign/core';
 import { DialogHeader } from '@astryxdesign/core/Dialog';
 import AstryxScope from './AstryxScope';
-import { BadgeCheck, Check, Coffee, Copy, Ellipsis, LogIn, LogOut, Pencil, Trash2, X } from 'lucide-react';
+import { BadgeCheck, Check, Coffee, Copy, Ellipsis, LogIn, LogOut, Pencil, Sparkles, Trash2, X } from 'lucide-react';
 import { useAtom } from 'jotai';
 import React from 'react';
 import { track } from '../libs/analytics';
 import { api, checkBackend } from '../libs/apiClient';
 import { useData } from '../libs/fns';
 import { getStoredTipKey, isSponsoredHidden, isSupporter, setSponsoredHidden, setStoredTipKey, setSupporter } from '../libs/sponsored';
-import { authModalOpenAtom, userAtom } from '../libs/states';
+import { authModalOpenAtom, proDialogOpenAtom, userAtom } from '../libs/states';
+import { billingAtom } from '../libs/billing';
 
 // Lucide dropped brand icons — keep the GitHub mark as a tiny inline SVG.
 const GithubIcon = (props) => (
@@ -42,6 +43,8 @@ const HeaderMoreMenu = () => {
   const { data, setData, setting, setSetting, setIsLoading, user, userId, toastError, toastSuccess, updateData } = useData();
   const [, setUser] = useAtom(userAtom);
   const [, setAuthOpen] = useAtom(authModalOpenAtom);
+  const [, setProOpen] = useAtom(proDialogOpenAtom);
+  const [billing] = useAtom(billingAtom);
   const [confirmOpen, setConfirmOpen] = React.useState(false);
   const [backend, setBackend] = React.useState(null);
 
@@ -219,6 +222,11 @@ const HeaderMoreMenu = () => {
           <MenuItem icon={<BadgeCheck size={16} />} onClick={openSponsoredModal} aria-label='Supporter' title='Supporter'>
             {supporter && <Text title='You are a supporter'>☕</Text>}
           </MenuItem>
+          {backend !== false && (
+            <MenuItem icon={<Sparkles size={16} />} onClick={() => setProOpen(true)} aria-label='Clipbin Pro' title='Clipbin Pro'>
+              {billing.plan === 'pro' && <Text fontSize='xs' title='You have Pro'>Pro</Text>}
+            </MenuItem>
+          )}
           <MenuDivider />
           <MenuItem
             as='a'

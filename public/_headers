@@ -7,3 +7,9 @@
   Cache-Control: public, max-age=31536000, immutable
 /static/*
   Cache-Control: public, max-age=31536000, immutable
+# Encrypted share-link viewer: never indexed. The key is in the #fragment,
+# which browsers never send in requests or Referer headers anyway.
+/s
+  X-Robots-Tag: noindex, nofollow
+  Referrer-Policy: no-referrer
+  Cache-Control: no-store
