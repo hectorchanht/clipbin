@@ -34,13 +34,29 @@ export function createTestDb() {
         },
         async run() {
           const r = raw.prepare(sql).run(...args);
-          return { success: true, meta: { changes: Number(r.changes) } };
+          return {
+            success: true,
+            meta: { changes: Number(r.changes), last_row_id: Number(r.lastInsertRowid) },
+          };
         },
         async all() {
           return { results: raw.prepare(sql).all(...args) };
         },
       };
       return stmt;
+    },
+    // D1 batch: statements run in order inside one transaction.
+    async batch(stmts) {
+      raw.exec('BEGIN');
+      try {
+        const out = [];
+        for (const s of stmts) out.push(await s.run());
+        raw.exec('COMMIT');
+        return out;
+      } catch (e) {
+        raw.exec('ROLLBACK');
+        throw e;
+      }
     },
     // Test-only escape hatch for direct assertions on rows.
     _raw: raw,
