@@ -1,0 +1,3 @@
+# Client route: the encrypted share viewer lives at /s (key in the #fragment). Every other unknown path
+# answers HTTP 404 with public/404.html (shared Dawn 404 stub), not the home shell.
+/s / 200
