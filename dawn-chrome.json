@@ -1,0 +1,20 @@
+{
+  "$schema-note": "Props for the shared Dawn chrome on clipbin.lol. Component (one source for every Dawn surface): https://dawnstudio.app/lib/dawn-chrome/v1/dawn-chrome.mjs. index.html carries the style region; src/chrome/dawn-chrome.html carries the header + footer regions, which src/Components/DawnChrome.jsx renders verbatim (React fills the brand + actions slots with the live wordmark, theme toggle and menu). Edit props here, then: npm run chrome:sync",
+  "site": "clipbin.lol",
+  "brand": { "name": "Clipbin", "href": "/", "html": "<span data-dawn-slot=\"brand\"></span>" },
+  "maxWidth": "none",
+  "inset": "0",
+  "header": {
+    "actions": "<span data-dawn-slot=\"actions\" style=\"display:contents\"></span>"
+  },
+  "footer": {
+    "tagline": "<strong>Clipbin</strong> · <a href=\"https://dawnstudio.app/#manifesto\" rel=\"noopener\">built by one creator, for himself first and for everyone, free — no ads, no data selling, basics free forever</a>",
+    "links": [
+      { "href": "https://github.com/hectorchanht/clipbin", "label": "Source", "external": true }
+    ]
+  },
+  "pages": [
+    { "path": "index.html", "parts": ["style"] },
+    { "path": "src/chrome/dawn-chrome.html", "parts": ["header", "footer"] }
+  ]
+}

@@ -1,8 +1,9 @@
-import { Box, ChakraProvider, Container, extendTheme, Flex, Link, Spacer, Stack, Text } from "@chakra-ui/react";
+import { ChakraProvider, Container, extendTheme, Stack } from "@chakra-ui/react";
 import * as React from "react";
 import Auth from "./Components/Auth";
 import ClipboardList from "./Components/ClipboardList";
 import ComposeRow from "./Components/ComposeRow";
+import { DawnFooter, DawnHeader } from "./Components/DawnChrome";
 import HeaderMoreMenu from "./Components/HeaderMoreMenu";
 import ImageSection from "./Components/ImageSection";
 import PaginationTool from "./Components/PaginationTool";
@@ -133,16 +134,14 @@ export const ShareApp = () => (
   </ChakraProvider>
 );
 
-const AppHeader = () => {
-  return (
-    <Flex as={'header'} align='center' gap={2} mt={0.5} mb={0.5}>
-      <WordmarkLogo />
-      <Spacer />
-      <ColorModeSwitcher />
-      <HeaderMoreMenu />
-    </Flex>
-  );
-};
+// Header + footer are the ONE shared Dawn chrome (dawn-chrome.json →
+// src/chrome/dawn-chrome.html); the wordmark and controls fill its slots.
+const AppHeader = () => (
+  <DawnHeader
+    brand={<WordmarkLogo />}
+    actions={<><ColorModeSwitcher /><HeaderMoreMenu /></>}
+  />
+);
 
 export const App = () => {
   // Syncs the backend session into state; login/logout (incl. magic-link
@@ -166,13 +165,7 @@ export const App = () => {
           <ClipboardList />
         </Stack>
 
-        <Box as='footer' py={4} textAlign='center'>
-          <Text fontSize='xs' color='dimmed'>
-            <Link href='https://dawnstudio.app/#manifesto' isExternal>
-              {"Dawn's apps are built by one creator, for himself first and for everyone, free — no ads, no data selling, basics free forever."}
-            </Link>
-          </Text>
-        </Box>
+        <DawnFooter />
       </Container>
     </ChakraProvider>
   );
