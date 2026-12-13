@@ -11,7 +11,7 @@ export const FREE_FALLBACK = {
   plan: 'free',
   available: false,
   signedIn: false,
-  price: { label: 'US$6/mo' },
+  price: { label: 'US$3.99/mo' },
   limits: { id: 'free', ttls: ['10m', '1h', '1d'], maxBytes: 64 * 1024, viewLimits: false, maxViews: 1 },
 };
 

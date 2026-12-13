@@ -122,7 +122,7 @@ const ShareDialog = ({ text, isOpen, onClose }) => {
               </Box>
             )}
             {!limits.ttls.includes(ttl) && (
-              <Text fontSize='sm' mt={3} color='orange.400'>{TTL_LABELS[ttl]} links are part of Clipbin Pro ({billing.price?.label || 'US$6/mo'}).</Text>
+              <Text fontSize='sm' mt={3} color='orange.400'>{TTL_LABELS[ttl]} links are part of Clipbin Pro ({billing.price?.label || 'US$3.99/mo'}).</Text>
             )}
             {tooBig && (
               <Text fontSize='sm' mt={3} color='red.400'>This clip is too large for a {billing.plan} link (max {Math.round(limits.maxBytes / 1024)} KB).</Text>

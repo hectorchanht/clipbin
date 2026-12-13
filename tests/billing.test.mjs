@@ -11,7 +11,7 @@ import { onRequestPost as webhook } from '../functions/api/billing/webhook.js';
 import { onRequestPost as createShare } from '../functions/api/shares.js';
 import { signStripePayload, verifyStripeSignature } from '../functions/_stripe.js';
 
-const STRIPE = { STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_PRICE_PRO: 'price_pro6', STRIPE_WEBHOOK_SECRET: 'whsec_test' };
+const STRIPE = { STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_PRICE_PRO: 'price_pro399', STRIPE_WEBHOOK_SECRET: 'whsec_test' };
 
 function mockStripe() {
   const calls = [];
@@ -38,15 +38,15 @@ test('billing is OFF without Stripe keys: status says unavailable, checkout is 5
   const s = await h.call(status, {});
   assert.equal(s.data.plan, 'free');
   assert.equal(s.data.available, false);
-  assert.equal(s.data.price.label, 'US$6/mo');
-  assert.equal(s.data.price.amount, 600);
+  assert.equal(s.data.price.label, 'US$3.99/mo');
+  assert.equal(s.data.price.amount, 399);
   const u = await h.signIn();
   const c = await h.call(checkout, { method: 'POST', cookie: u.cookie });
   assert.equal(c.status, 503);
   assert.equal(c.data.code, 'billing_unavailable');
 });
 
-test('checkout: signed-in user gets a Stripe Checkout URL for the US$6 price, bound to their id', async () => {
+test('checkout: signed-in user gets a Stripe Checkout URL for the US$3.99 price, bound to their id', async () => {
   const calls = mockStripe();
   const h = harness(STRIPE);
   assert.equal((await h.call(checkout, { method: 'POST' })).status, 401, 'must sign in');
@@ -58,7 +58,7 @@ test('checkout: signed-in user gets a Stripe Checkout URL for the US$6 price, bo
   assert.equal(calls[0].path, 'checkout/sessions');
   assert.equal(calls[0].auth, 'Bearer sk_test_x');
   assert.equal(f.mode, 'subscription');
-  assert.equal(f['line_items[0][price]'], 'price_pro6');
+  assert.equal(f['line_items[0][price]'], 'price_pro399');
   assert.equal(f.client_reference_id, u.id);
   assert.equal(f['subscription_data[metadata][user_id]'], u.id);
   assert.equal(f.customer_email, u.email);

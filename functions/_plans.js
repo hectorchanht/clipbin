@@ -37,7 +37,7 @@ export const PLANS = {
   },
 };
 
-export const PRO_PRICE = { amount: 600, currency: 'usd', interval: 'month', label: 'US$6/mo' };
+export const PRO_PRICE = { amount: 399, currency: 'usd', interval: 'month', label: 'US$3.99/mo' };
 
 /** Stripe statuses that keep Pro on. past_due keeps it while Stripe retries the card. */
 const PRO_STATUSES = new Set(['active', 'trialing', 'past_due']);

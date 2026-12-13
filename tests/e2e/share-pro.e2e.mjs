@@ -136,7 +136,7 @@ async function main() {
     await waitFor(`!!document.querySelector('[aria-label="Clipbin Pro"]')`, 'Pro menu item');
     await click('[aria-label="Clipbin Pro"]');
     const dlg = await waitFor(`(() => { const d = [...document.querySelectorAll('dialog, [role="dialog"]')].map(x => x.textContent).join(' '); return /Clipbin Pro/.test(d) && d; })()`, 'Pro dialog');
-    if (!proUser && !/US\$6\/mo/.test(dlg)) fail('Pro dialog does not show US$6/mo: ' + dlg.slice(0, 200));
+    if (!proUser && !/US\$3\.99\/mo/.test(dlg)) fail('Pro dialog does not show US$3.99/mo: ' + dlg.slice(0, 200));
     const billing = await evaluate(`fetch('/api/billing').then(r => r.json())`);
     step(`Pro dialog shows ${billing.price.label}; checkout ${billing.available ? 'OPEN' : 'not open yet (no Stripe keys)'}; plan=${billing.plan}`);
     if (proUser && billing.plan !== 'pro') fail('expected plan=pro for the E2E Pro user');

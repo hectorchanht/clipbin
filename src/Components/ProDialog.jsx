@@ -9,7 +9,7 @@ import { billingAtom, openPortal, startCheckout } from '../libs/billing';
 import { authModalOpenAtom, proDialogOpenAtom } from '../libs/states';
 import AstryxScope from './AstryxScope';
 
-/** Clipbin Pro — US$6/mo. Basics stay free forever; Pro adds longer, bigger, multi-view share links. */
+/** Clipbin Pro — US$3.99/mo. Basics stay free forever; Pro adds longer, bigger, multi-view share links. */
 const ProDialog = () => {
   const [open, setOpen] = useAtom(proDialogOpenAtom);
   const [, setAuthOpen] = useAtom(authModalOpenAtom);
@@ -50,7 +50,7 @@ const ProDialog = () => {
   return (
     <AstryxScope style={{ display: 'contents' }}>
       <Dialog isOpen={open} onOpenChange={(o) => { if (!o) setOpen(false); }}>
-        <DialogHeader title={isPro ? 'You have Clipbin Pro' : `Clipbin Pro · ${billing.price?.label || 'US$6/mo'}`} onOpenChange={(o) => { if (!o) setOpen(false); }} />
+        <DialogHeader title={isPro ? 'You have Clipbin Pro' : `Clipbin Pro · ${billing.price?.label || 'US$3.99/mo'}`} onOpenChange={(o) => { if (!o) setOpen(false); }} />
         <Box>
           <Text mb={2}>Everything you have today stays free. Pro is for sharing:</Text>
           <UnorderedList spacing={1} fontSize='sm' mb={3}>

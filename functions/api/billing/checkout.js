@@ -4,7 +4,7 @@ import { stripeConfigured, stripePost } from '../../_stripe.js';
 
 /**
  * POST /api/billing/checkout — start a Stripe Checkout session for
- * Clipbin Pro (US$6/mo) and return { url } to redirect to.
+ * Clipbin Pro (US$3.99/mo) and return { url } to redirect to.
  * The user id rides on client_reference_id AND the subscription's
  * metadata, so the webhook can bind the payment to the account no
  * matter which event arrives first.

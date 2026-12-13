@@ -7,7 +7,7 @@
  *
  * Billing is OFF until all three are set on the Pages project:
  *   STRIPE_SECRET_KEY      sk_test_... / sk_live_...
- *   STRIPE_PRICE_PRO       price_... (US$6 / month, recurring)
+ *   STRIPE_PRICE_PRO       price_... (US$3.99 / month, recurring)
  *   STRIPE_WEBHOOK_SECRET  whsec_... (endpoint: /api/billing/webhook)
  * While any is missing, /api/billing says available:false and checkout
  * answers 503 billing_unavailable — the app shows "Pro checkout opens
