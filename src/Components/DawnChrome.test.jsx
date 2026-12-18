@@ -28,6 +28,14 @@ test('footer renders the shared fleet band and legal line', () => {
   expect(footer.textContent).toContain('© 2026 Dawn Studio');
 });
 
+test('footer tagline credits the AI co-builder, never a sole credit (conv-556)', () => {
+  // History has Claude Code co-authors, so "built by one creator" alone contradicts it.
+  const { container } = render(<DawnFooter />);
+  const line = container.querySelector('.dawn-footer__product').textContent;
+  expect(line).toMatch(/built by one creator with AI/);
+  expect(line).not.toMatch(/built by one creator,/);
+});
+
 test('a missing region fails loudly, never renders nothing', () => {
   expect(() => region('<!--dawn-chrome:header--><!--/dawn-chrome:header-->', 'footer')).toThrow(/footer region missing/);
 });
