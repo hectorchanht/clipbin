@@ -8,7 +8,7 @@
     "actions": "<span data-dawn-slot=\"actions\" style=\"display:contents\"></span>"
   },
   "footer": {
-    "tagline": "<strong>Clipbin</strong> · <a href=\"https://dawnstudio.app/#manifesto\" rel=\"noopener\">built by one creator, for himself first and for everyone, free — no ads, no data selling, basics free forever</a>",
+    "tagline": "<strong>Clipbin</strong> · <a href=\"https://dawnstudio.app/#manifesto\" rel=\"noopener\">built by one creator with AI, for himself first and for everyone, free — no ads, no data selling, basics free forever</a>",
     "links": [
       { "href": "https://github.com/hectorchanht/clipbin", "label": "Source", "external": true }
     ]
