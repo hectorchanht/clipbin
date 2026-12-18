@@ -28,7 +28,10 @@ const ShareView = () => {
       .catch(() => setState('gone'));
   }, [parsed]);
 
+  // T28 (Dawn §E): while opening, the button shows a spinner in place and is
+  // aria-disabled (Astryx isLoading); the guard drops a second tap.
   const reveal = async () => {
+    if (state === 'opening') return;
     setState('opening');
     try {
       const r = await openShare(parsed.id, parsed.key);
@@ -75,7 +78,7 @@ const ShareView = () => {
             <Box>
               <TextArea label='Shared clip' isLabelHidden value={text} isReadOnly width='100%' />
               <Flex mt={2} gap={2} align='center'>
-                <IconButton label='Copy' tooltip='Copy' variant='secondary' icon={copied ? <Check size={16} /> : <Copy size={16} />} onClick={copy} />
+                <IconButton label='Copy' tooltip='Copy' variant='secondary' icon={copied ? <Check size={16} /> : <Copy size={16} />} onClick={copy} /* design-lint: skip T28 — a local clipboard write, instant; no request to wait on */ />
                 <Text fontSize='xs' color='dimmed'>
                   {left === 0 ? 'This link is now deleted — copy what you need before leaving.' : left ? `${left} view${left === 1 ? '' : 's'} left.` : ''}
                 </Text>

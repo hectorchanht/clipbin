@@ -8,6 +8,7 @@ import {
   MenuDivider,
   MenuItem,
   MenuList,
+  Spinner,
   Text,
 } from '@chakra-ui/react';
 import { AlertDialog, Dialog, IconButton as AstryxIconButton, Switch, TextInput } from '@astryxdesign/core';
@@ -46,6 +47,10 @@ const HeaderMoreMenu = () => {
   const [, setProOpen] = useAtom(proDialogOpenAtom);
   const [billing] = useAtom(billingAtom);
   const [confirmOpen, setConfirmOpen] = React.useState(false);
+  // T28 (Dawn §E): slow actions keep their control in place, disabled, with a
+  // spinner where the icon was, until the request settles.
+  const [signingOut, setSigningOut] = React.useState(false);
+  const [clearing, setClearing] = React.useState(false);
   const [backend, setBackend] = React.useState(null);
 
   // Supporter section modal state.
@@ -67,6 +72,8 @@ const HeaderMoreMenu = () => {
   const toggleEdit = () => setSetting((d) => ({ ...d, isEditing: !d.isEditing }));
 
   const handleLogout = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
     setIsLoading((d) => ({ ...d, auth: true }));
     try {
       await api('/auth/logout', { method: 'POST' });
@@ -76,10 +83,13 @@ const HeaderMoreMenu = () => {
       setUser(null);
       updateData();
       setIsLoading((d) => ({ ...d, auth: false }));
+      setSigningOut(false);
     }
   };
 
   const handleClearData = async () => {
+    if (clearing) return;
+    setClearing(true);
     try {
       if (userId) {
         await api('/clips', { method: 'DELETE' });
@@ -95,6 +105,7 @@ const HeaderMoreMenu = () => {
     } catch (e) {
       toastError(e.message);
     } finally {
+      setClearing(false);
       setConfirmOpen(false);
     }
   };
@@ -195,7 +206,15 @@ const HeaderMoreMenu = () => {
         />
         <MenuList minW='0'>
           {backend !== false && (user?.id ? (
-            <MenuItem icon={<LogOut size={16} />} onClick={handleLogout} aria-label='Sign out' title='Sign out'>
+            <MenuItem
+              icon={signingOut ? <Spinner size='xs' data-testid='signout-spinner' /> : <LogOut size={16} />}
+              onClick={handleLogout}
+              closeOnSelect={false}
+              isDisabled={signingOut}
+              aria-busy={signingOut || undefined}
+              aria-label='Sign out'
+              title='Sign out'
+            >
               <Text fontSize='xs' color='dimmed' noOfLines={1} maxW='180px'>{user.email}</Text>
             </MenuItem>
           ) : (
@@ -262,6 +281,7 @@ const HeaderMoreMenu = () => {
           actionLabel='Delete all entries'
           cancelLabel='Cancel'
           onAction={handleClearData}
+          isActionLoading={clearing}
         />
       </AstryxScope>
 
@@ -310,7 +330,7 @@ const HeaderMoreMenu = () => {
                 label='Copy license key'
                 tooltip='Copy the license key for reuse'
                 icon={copied ? <Check size={16} /> : <Copy size={16} />}
-                onClick={handleCopyKey}
+                onClick={handleCopyKey} // design-lint: skip T28 — a local clipboard write, instant; no request to wait on
                 isDisabled={!licenseKey.trim()}
                 variant='secondary'
               />

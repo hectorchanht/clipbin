@@ -59,6 +59,8 @@ const ClipboardRow = ({ entry }) => {
   const isEditing = setting.isEditing;
   const isDirty = draft !== entry.val;
 
+  // T28 (Dawn §E): Astryx isLoading swaps the icon for a spinner in place and
+  // sets aria-busy + aria-disabled until the request settles.
   // Astryx isDisabled/isLoading are aria-only, so the handlers keep
   // their own re-entry guards (fleet handler-guard pattern).
   const handleSaveEdit = async () => {
@@ -107,7 +109,7 @@ const ClipboardRow = ({ entry }) => {
           icon={<Copy size={16} />}
           size='sm'
           variant='secondary'
-          onClick={() => { track('paste_copied'); copyToClipboard(entry.val); }}
+          onClick={() => { track('paste_copied'); copyToClipboard(entry.val); }} // design-lint: skip T28 — a local clipboard write, instant; no request to wait on
         />
       </GridItem>
       <GridItem colSpan={1}>

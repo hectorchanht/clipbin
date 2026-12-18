@@ -27,14 +27,17 @@ const ImageList = ({ items, loading, page, hasMore, onPrev, onNext }) => {
   const { userId, toastError, toastSuccess, setIsLoading } = useData();
   const [, setImageVersion] = useAtom(imageVersionAtom);
   const [active, setActive] = React.useState(null);
-  const [working, setWorking] = React.useState(false);
+  // Which image action is in flight: null | 'copy' | 'download' | 'delete'.
+  // T28 (Dawn §E): the button that started it shows the spinner in place
+  // (Astryx isLoading = aria-busy + aria-disabled); the others are disabled.
+  const [working, setWorking] = React.useState(null);
 
   const refresh = React.useCallback(() => setImageVersion((v) => v + 1), [setImageVersion]);
 
   // Astryx isDisabled/isLoading are aria-only — handlers guard re-entry.
   const handleDelete = async (rec) => {
     if (working) return;
-    setWorking(true);
+    setWorking('delete');
     setIsLoading((d) => ({ ...d, delete: true }));
     try {
       await deleteImage(rec, userId);
@@ -44,23 +47,27 @@ const ImageList = ({ items, loading, page, hasMore, onPrev, onNext }) => {
     } catch (e) {
       toastError(e.message);
     } finally {
-      setWorking(false);
+      setWorking(null);
       setIsLoading((d) => ({ ...d, delete: false }));
     }
   };
 
   const handleCopy = async (rec) => {
     if (working) return;
+    setWorking('copy');
     try {
       await copyImageToClipboard(rec.url, rec.mime);
       toastSuccess('Image copied to clipboard');
     } catch (e) {
       toastError(e.message);
+    } finally {
+      setWorking(null);
     }
   };
 
   const handleDownload = async (rec) => {
     if (working) return;
+    setWorking('download');
     try {
       const res = await fetch(rec.url);
       if (!res.ok) {
@@ -76,6 +83,8 @@ const ImageList = ({ items, loading, page, hasMore, onPrev, onNext }) => {
       setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     } catch (e) {
       toastError(e.message);
+    } finally {
+      setWorking(null);
     }
   };
 
@@ -158,7 +167,8 @@ const ImageList = ({ items, loading, page, hasMore, onPrev, onNext }) => {
               icon={<Copy size={16} />}
               variant='secondary'
               onClick={() => handleCopy(active)}
-              isDisabled={working}
+              isLoading={working === 'copy'}
+              isDisabled={!!working && working !== 'copy'}
             />
             <IconButton
               label='Download image'
@@ -166,7 +176,8 @@ const ImageList = ({ items, loading, page, hasMore, onPrev, onNext }) => {
               icon={<Download size={16} />}
               variant='secondary'
               onClick={() => handleDownload(active)}
-              isDisabled={working}
+              isLoading={working === 'download'}
+              isDisabled={!!working && working !== 'download'}
             />
             <IconButton
               label='Delete image'
@@ -174,7 +185,8 @@ const ImageList = ({ items, loading, page, hasMore, onPrev, onNext }) => {
               icon={<Trash2 size={16} />}
               variant='destructive'
               onClick={() => handleDelete(active)}
-              isLoading={working}
+              isLoading={working === 'delete'}
+              isDisabled={!!working && working !== 'delete'}
             />
           </Flex>
           <Text fontSize='xs' color='dimmed' mt={2} textAlign='center'>

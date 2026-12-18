@@ -41,6 +41,8 @@ const ShareDialog = ({ text, isOpen, onClose }) => {
 
   const tooBig = new TextEncoder().encode(text || '').length * 1.4 > limits.maxBytes;
 
+  // T28 (Dawn §E): Astryx isLoading shows the spinner in place and keeps the
+  // button aria-disabled until the link is created; the guard drops repeats.
   const handleCreate = async () => {
     if (busy) return;
     if (!limits.ttls.includes(ttl)) {
@@ -86,7 +88,7 @@ const ShareDialog = ({ text, isOpen, onClose }) => {
                 tooltip='Copy link'
                 variant='primary'
                 icon={copied ? <Check size={16} /> : <Copy size={16} />}
-                onClick={handleCopy}
+                onClick={handleCopy} // design-lint: skip T28 — a local clipboard write, instant; no request to wait on
               />
             </Flex>
             <Text fontSize='xs' color='dimmed' mt={2}>

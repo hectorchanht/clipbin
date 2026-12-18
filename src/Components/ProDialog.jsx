@@ -20,6 +20,8 @@ const ProDialog = () => {
 
   React.useEffect(() => { if (open) setError(''); }, [open]);
 
+  // T28 (Dawn §E): Astryx isLoading shows the spinner in place and keeps the
+  // button aria-disabled until checkout/portal answers; the guard drops repeats.
   const go = async (fn, event) => {
     if (busy) return;
     setBusy(true);

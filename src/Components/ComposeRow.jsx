@@ -128,7 +128,10 @@ const ComposeRow = () => {
     );
   };
 
+  // T28 (Dawn §E): Astryx isLoading shows the spinner in place and keeps the
+  // button aria-disabled until the save settles; the guard drops a second tap.
   const handleSaveClipboard = async () => {
+    if (isLoading.post) return;
     setIsLoading((d) => ({ ...d, post: true }));
     try {
       const clipText = await navigator.clipboard.readText();
