@@ -8,7 +8,7 @@
 //
 //   node scripts/live-t28-probe.mjs [url]     (default https://clipbin.lol/)
 //
-// Runbook: docs/runbooks/live-verify-slow-buttons.md
+// Runbook (internal, agent-board): docs/runbooks/clipbin-live-verify-slow-buttons.md
 import { execFileSync } from 'node:child_process';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
