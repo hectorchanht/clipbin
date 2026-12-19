@@ -1,0 +1,11 @@
+{
+ "_doc": "Non-schema stores of this repo (platform-separation gate, agent-board tools/platform-separation; canon Dawn-App-Playbook §A). One line per store found in shipped code. Each store takes one verdict: \"ok\": \"<why it holds no platform data>\", \"single\": \"<platform>\", or \"source\": {\"field\": \"source\", \"required\": true} / {\"keyPrefix\": \"uid\", \"sep\": \":\"}. Dawn shared-layer stores live in shared-stores.json, not here. Re-draft: node tools/platform-separation/gate.js declare <repo>.",
+ "stores": [
+  {"kind":"localStorage","name":"clipbin-data","file":"src/Components/HeaderMoreMenu.jsx:97","ok":"user's own guest clips"},
+  {"kind":"localStorage","name":"clipbin-id","file":"src/Components/HeaderMoreMenu.jsx:98","ok":"guest clip id counter"},
+  {"kind":"localStorage","name":"clipbin-images","file":"src/Components/HeaderMoreMenu.jsx:99","ok":"user's own guest images"},
+  {"kind":"localStorage","name":"clipbin-images-id","file":"src/Components/HeaderMoreMenu.jsx:100","ok":"guest image id counter"},
+  {"kind":"localStorage","name":"clipbin_posthog_first_open","file":"src/libs/analytics.js:37","ok":"analytics first-open marker"},
+  {"kind":"localStorage","name":"clipbin-setting","file":"src/libs/fns.js:27","ok":"user's own app settings"}
+ ]
+}
