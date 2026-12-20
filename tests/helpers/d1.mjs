@@ -15,9 +15,11 @@ const MIGRATIONS_DIR = path.join(
   'migrations',
 );
 
-export function createTestDb() {
+// skip: migration filenames to leave out (simulates a production DB that
+// never had them applied, for runtime-schema tests).
+export function createTestDb({ skip = [] } = {}) {
   const raw = new DatabaseSync(':memory:');
-  for (const f of readdirSync(MIGRATIONS_DIR).filter((x) => x.endsWith('.sql')).sort()) {
+  for (const f of readdirSync(MIGRATIONS_DIR).filter((x) => x.endsWith('.sql') && !skip.includes(x)).sort()) {
     raw.exec(readFileSync(path.join(MIGRATIONS_DIR, f), 'utf8'));
   }
   return {

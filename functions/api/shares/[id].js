@@ -42,12 +42,14 @@ export async function onRequestPost({ request, env, params }) {
     .first();
   if (!row) {
     // Expired or used up: make sure the ciphertext is gone, not just hidden.
+    // hard-delete: burn-after-reading ciphertext must be gone, not hidden
     await env.DB.prepare('DELETE FROM shares WHERE id = ? AND (expires_at <= ? OR (max_views IS NOT NULL AND views >= max_views))')
       .bind(params.id, now)
       .run();
     return gone();
   }
   if (row.maxViews !== null && row.views >= row.maxViews) {
+    // hard-delete: last allowed view taken, burn the ciphertext now
     await env.DB.prepare('DELETE FROM shares WHERE id = ?').bind(params.id).run();
   }
   return json(
@@ -73,6 +75,7 @@ export async function onRequestDelete(context) {
   const byOwner = user && row.owner_id && user.id === row.owner_id;
   const byToken = token && timingSafeEqual(await sha256hex('share-del:' + token), row.delete_hash);
   if (!byOwner && !byToken) return bad('Not allowed to delete this link.', 403);
+  // hard-delete: a revoked share link must stop existing, ciphertext included
   await env.DB.prepare('DELETE FROM shares WHERE id = ?').bind(params.id).run();
   return json({ ok: true }, 200, NO_STORE);
 }

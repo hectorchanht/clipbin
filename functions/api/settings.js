@@ -6,7 +6,7 @@ const KNOWN_KEYS = ['isAuthHidden', 'isSettingHidden', 'currentPage', 'pageSize'
 export async function onRequestGet(context) {
   const user = await requireUser(context);
   if (!user) return bad('Not logged in.', 401);
-  const row = await context.env.DB.prepare('SELECT data FROM settings WHERE user_id = ?')
+  const row = await context.env.DB.prepare('SELECT data FROM settings WHERE user_id = ? AND deleted_at IS NULL')
     .bind(user.id)
     .first();
   let settings = {};
@@ -37,7 +37,7 @@ export async function onRequestPut(context) {
   const data = JSON.stringify(picked);
   await env.DB.prepare(
     `INSERT INTO settings (user_id, data) VALUES (?, ?)
-     ON CONFLICT(user_id) DO UPDATE SET data = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')`
+     ON CONFLICT(user_id) DO UPDATE SET data = ?, deleted_at = NULL, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')`
   )
     .bind(user.id, data, data)
     .run();

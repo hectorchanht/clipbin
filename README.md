@@ -39,6 +39,7 @@ Auth is passwordless (Dawn APP AUTH STANDARD): the app POSTs the email to `/api/
 ### Share links + Pro
 
 - `POST /api/shares` stores ciphertext only (`shares` table); `GET /api/shares/:id` returns metadata without counting a view (so link previews can't burn a link); `POST /api/shares/:id` takes one view atomically and deletes the row on its last view; `DELETE` revokes (owner session or the creator's delete token). Plan limits are enforced server-side in `functions/_plans.js`.
+- Soft delete by default (`d1/migrations/0004_soft_delete.sql`): deleting a clip, image or settings (and the full reset) stamps `deleted_at`; reads skip those rows, and `functions/_softdelete.js` purges them (image R2 objects too) 30 days later, on the back of later delete requests. The columns are also added at runtime by `ensureSoftDelete()` in `functions/_schema.js`. Share links and the Stripe-mirrored `subscriptions` keep hard deletes; `dawn-data.json` records why.
 - The new tables (`d1/migrations/0003_shares_billing.sql`) are also created at runtime by `functions/_schema.js` (idempotent `CREATE ... IF NOT EXISTS`), so a deploy does not wait on a console paste.
 - Pro billing: D1 `subscriptions` is the source of truth, Stripe is only the payment rail. Billing stays OFF (the app says "Pro checkout opens soon") until these are set on the Pages project: `STRIPE_SECRET_KEY`, `STRIPE_PRICE_PRO` (a US$3.99/month recurring price), `STRIPE_WEBHOOK_SECRET` (webhook endpoint `https://clipbin.lol/api/billing/webhook`, events `checkout.session.completed`, `customer.subscription.created|updated|deleted`). Then redeploy (Pages env vars apply on the next deployment).
 - Tests: `npm run test:api` (handlers against a real-migration SQLite D1), `npm test` (browser crypto), `npm run test:e2e -- <base-url>` (headless Chrome: create → open → burn, plaintext/key never leave the browser).
@@ -79,6 +80,7 @@ functions/
 d1/
   migrations/0001_init.sql  # D1 schema (apply via D1 dashboard console)
   migrations/0002_auth_code.sql  # code_hash + code_attempts on magic_tokens
+  migrations/0004_soft_delete.sql  # deleted_at on clips, images, settings, users
 ```
 
 See [logic.md](./logic.md) for the original backend design notes.

@@ -1,6 +1,11 @@
 import { bad, json, requireUser } from '../../_lib.js';
+import { STAMP, schedulePurge } from '../../_softdelete.js';
 
-/** DELETE /api/images/:id — deletes the DB row and the R2 object. */
+/**
+ * DELETE /api/images/:id — soft-deletes the image (deleted_at stamped).
+ * The R2 object stays for the 30-day recovery window; the purge removes
+ * both after that.
+ */
 export async function onRequestDelete(context) {
   const { env, params } = context;
   const user = await requireUser(context);
@@ -8,12 +13,10 @@ export async function onRequestDelete(context) {
   const id = Number(params.id);
   if (!Number.isInteger(id) || id <= 0) return bad('Invalid id.');
 
-  const row = await env.DB.prepare('SELECT r2_key FROM images WHERE id = ? AND user_id = ?')
+  const r = await env.DB.prepare(`UPDATE images SET ${STAMP} WHERE id = ? AND user_id = ? AND deleted_at IS NULL`)
     .bind(id, user.id)
-    .first();
-  if (!row) return bad('Image not found.', 404);
-
-  await env.DB.prepare('DELETE FROM images WHERE id = ?').bind(id).run();
-  await env.IMAGES.delete(row.r2_key);
+    .run();
+  if (r.meta.changes === 0) return bad('Image not found.', 404);
+  await schedulePurge(context);
   return json({ ok: true });
 }

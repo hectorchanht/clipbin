@@ -1,4 +1,5 @@
 import { bad, json, requireUser } from '../_lib.js';
+import { STAMP, schedulePurge } from '../_softdelete.js';
 
 /** GET /api/clips?page=&pageSize= — one page of the user's clips, newest first. */
 export async function onRequestGet(context) {
@@ -12,7 +13,7 @@ export async function onRequestGet(context) {
   const start = (page - 1) * pageSize;
 
   const rows = await env.DB.prepare(
-    'SELECT id, val, created_at FROM clips WHERE user_id = ? ORDER BY id DESC LIMIT ? OFFSET ?'
+    'SELECT id, val, created_at FROM clips WHERE user_id = ? AND deleted_at IS NULL ORDER BY id DESC LIMIT ? OFFSET ?'
   )
     .bind(user.id, pageSize + 1, start)
     .all();
@@ -41,24 +42,20 @@ export async function onRequestPost(context) {
 }
 
 /**
- * DELETE /api/clips — full reset: deletes ALL of the user's clips,
- * images (DB rows + R2 objects), and settings.
+ * DELETE /api/clips — full reset: soft-deletes ALL of the user's clips,
+ * images and settings (deleted_at stamped, recoverable for 30 days; the
+ * image R2 objects go with the rows when the purge runs).
  */
 export async function onRequestDelete(context) {
   const { env } = context;
   const user = await requireUser(context);
   if (!user) return bad('Not logged in.', 401);
 
-  const imgRows = await env.DB.prepare('SELECT r2_key FROM images WHERE user_id = ?')
-    .bind(user.id)
-    .all();
-  for (const r of imgRows.results || []) {
-    await env.IMAGES.delete(r.r2_key);
-  }
   await env.DB.batch([
-    env.DB.prepare('DELETE FROM images WHERE user_id = ?').bind(user.id),
-    env.DB.prepare('DELETE FROM clips WHERE user_id = ?').bind(user.id),
-    env.DB.prepare('DELETE FROM settings WHERE user_id = ?').bind(user.id),
+    env.DB.prepare(`UPDATE images SET ${STAMP} WHERE user_id = ? AND deleted_at IS NULL`).bind(user.id),
+    env.DB.prepare(`UPDATE clips SET ${STAMP} WHERE user_id = ? AND deleted_at IS NULL`).bind(user.id),
+    env.DB.prepare(`UPDATE settings SET ${STAMP} WHERE user_id = ? AND deleted_at IS NULL`).bind(user.id),
   ]);
+  await schedulePurge(context);
   return json({ ok: true });
 }

@@ -14,6 +14,7 @@ import { onRequestPatch as patchClip, onRequestDelete as deleteClip } from '../f
 import { onRequestGet as getSettings, onRequestPut as putSettings } from '../functions/api/settings.js';
 import { onRequestGet as session } from '../functions/api/auth/session.js';
 import { onRequestPost as logout } from '../functions/api/auth/logout.js';
+import { purgeDeleted } from '../functions/_softdelete.js';
 
 const fakeR2 = () => {
   const store = new Map();
@@ -148,7 +149,7 @@ test('delete removes own clip once; second delete is 404', async () => {
   assert.equal((await list(h, u.cookie)).data.items.length, 0);
 });
 
-test('full reset wipes the caller\'s clips, images (rows + R2) and settings — and only theirs', async () => {
+test('full reset soft-deletes the caller\'s clips, images and settings — and only theirs; the purge erases them after 30 days', async () => {
   const IMAGES = fakeR2();
   const h = harness({ IMAGES });
   const ada = await h.signIn('ada@example.com');
@@ -162,12 +163,23 @@ test('full reset wipes the caller\'s clips, images (rows + R2) and settings — 
   }
   const r = await h.call(resetAll, { method: 'DELETE', cookie: ada.cookie });
   assert.equal(r.status, 200);
-  const count = (t, id) => h.db._raw.prepare(`SELECT COUNT(*) n FROM ${t} WHERE user_id = ?`).get(id).n;
+  const live = (t, id) => h.db._raw.prepare(`SELECT COUNT(*) n FROM ${t} WHERE user_id = ? AND deleted_at IS NULL`).get(id).n;
+  const kept = (t, id) => h.db._raw.prepare(`SELECT COUNT(*) n FROM ${t} WHERE user_id = ? AND deleted_at IS NOT NULL`).get(id).n;
   for (const t of ['clips', 'images', 'settings']) {
-    assert.equal(count(t, ada.id), 0, `ada ${t} wiped`);
-    assert.equal(count(t, bob.id), 1, `bob ${t} untouched`);
+    assert.equal(live(t, ada.id), 0, `ada ${t} gone from reads`);
+    assert.equal(kept(t, ada.id), 1, `ada ${t} recoverable (soft-deleted)`);
+    assert.equal(live(t, bob.id), 1, `bob ${t} untouched`);
   }
-  assert.equal(IMAGES.store.has(`${ada.id}/img.png`), false, 'ada R2 object deleted');
+  assert.equal((await list(h, ada.cookie)).data.items.length, 0, 'reset clips never list');
+  assert.deepEqual((await h.call(getSettings, { cookie: ada.cookie })).data, { settings: {} }, 'reset settings read as defaults');
+  assert.equal(IMAGES.store.has(`${ada.id}/img.png`), true, 'ada R2 object kept inside the recovery window');
+
+  await purgeDeleted(h.env, Date.now() + 31 * 86400_000);
+  for (const t of ['clips', 'images', 'settings']) {
+    assert.equal(kept(t, ada.id), 0, `ada ${t} purged after the window`);
+    assert.equal(live(t, bob.id), 1, `bob ${t} survives the purge`);
+  }
+  assert.equal(IMAGES.store.has(`${ada.id}/img.png`), false, 'ada R2 object purged');
   assert.equal(IMAGES.store.has(`${bob.id}/img.png`), true, 'bob R2 object kept');
 });
 

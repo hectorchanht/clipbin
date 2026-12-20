@@ -11,7 +11,7 @@ export async function onRequestGet(context) {
   const id = Number(params.id);
   if (!Number.isInteger(id) || id <= 0) return new Response('Invalid id.', { status: 400 });
 
-  const row = await env.DB.prepare('SELECT r2_key, mime FROM images WHERE id = ? AND user_id = ?')
+  const row = await env.DB.prepare('SELECT r2_key, mime FROM images WHERE id = ? AND user_id = ? AND deleted_at IS NULL')
     .bind(id, user.id)
     .first();
   if (!row) return new Response('Not found.', { status: 404 });

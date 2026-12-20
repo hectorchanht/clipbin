@@ -5,6 +5,7 @@
  * (Files/dirs starting with `_` are not routed by Pages Functions.)
  */
 import { buildSignInEmail } from '@dawn-studio/auth';
+import { ensureSoftDelete } from './_schema.js';
 
 export const json = (data, status = 200, headers = {}) =>
   new Response(JSON.stringify(data), {
@@ -63,8 +64,9 @@ export async function requireUser(context) {
   const token = getSessionToken(request);
   if (!token || !/^[0-9a-f]{64}$/.test(token)) return null;
   const hash = await sha256hex('session:' + token);
+  await ensureSoftDelete(env);
   const row = await env.DB.prepare(
-    'SELECT s.user_id AS id, u.email FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?'
+    'SELECT s.user_id AS id, u.email FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ? AND u.deleted_at IS NULL'
   )
     .bind(hash, Date.now())
     .first();

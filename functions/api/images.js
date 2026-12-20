@@ -14,7 +14,7 @@ export async function onRequestGet(context) {
   const start = (page - 1) * pageSize;
 
   const rows = await env.DB.prepare(
-    'SELECT id, mime, size_bytes, width, height, created_at FROM images WHERE user_id = ? ORDER BY id DESC LIMIT ? OFFSET ?'
+    'SELECT id, mime, size_bytes, width, height, created_at FROM images WHERE user_id = ? AND deleted_at IS NULL ORDER BY id DESC LIMIT ? OFFSET ?'
   )
     .bind(user.id, pageSize + 1, start)
     .all();

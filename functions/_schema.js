@@ -51,3 +51,35 @@ export function ensureSchema(env) {
   }
   return done.get(db);
 }
+
+/**
+ * Soft-delete columns (mirror of d1/migrations/0004_soft_delete.sql — a
+ * test fails if they drift). SQLite has no ADD COLUMN IF NOT EXISTS, so
+ * each table's columns are read first and the ALTER runs only when the
+ * column is missing; a "duplicate column" from a racing isolate is fine.
+ * requireUser() awaits this, so every signed-in read and write sees the
+ * column before it filters on it.
+ */
+export const SOFT_DELETE_TABLES = ['clips', 'images', 'settings', 'users'];
+
+const softDone = new WeakMap();
+
+export function ensureSoftDelete(env) {
+  const db = env.DB;
+  if (!softDone.has(db)) {
+    const p = (async () => {
+      for (const t of SOFT_DELETE_TABLES) {
+        const cols = await db.prepare(`PRAGMA table_info(${t})`).all();
+        if ((cols.results || []).some((c) => c.name === 'deleted_at')) continue;
+        try {
+          await db.prepare(`ALTER TABLE ${t} ADD COLUMN deleted_at TEXT`).run();
+        } catch (e) {
+          if (!/duplicate column/i.test(String(e && e.message))) throw e;
+        }
+      }
+    })();
+    p.catch(() => softDone.delete(db));
+    softDone.set(db, p);
+  }
+  return softDone.get(db);
+}

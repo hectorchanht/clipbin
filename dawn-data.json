@@ -1,0 +1,6 @@
+{
+  "hardDelete": {
+    "shares": "burn-after-reading encrypted share links: the product promise is that an expired, used-up or revoked link's ciphertext is gone, not hidden",
+    "subscriptions": "billing provider mirror: Stripe is the payment record and its signed webhook upserts this row; Clipbin never deletes it, status carries cancellation"
+  }
+}

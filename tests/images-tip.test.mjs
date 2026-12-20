@@ -9,6 +9,7 @@ import { onRequestGet as listImages, onRequestPost as uploadImage } from '../fun
 import { onRequestDelete as deleteImage } from '../functions/api/images/[id].js';
 import { onRequestGet as imageFile } from '../functions/api/images/[id]/file.js';
 import { onRequestPost as verifyTip } from '../functions/api/verify-tip.js';
+import { purgeDeleted } from '../functions/_softdelete.js';
 
 function fakeR2() {
   const store = new Map();
@@ -104,7 +105,7 @@ test('images: another user cannot list, fetch or delete my image', async () => {
   assert.equal(IMAGES.store.size, 1, 'R2 object survives');
 });
 
-test('images: delete removes row and R2 object; bad id is 400; second delete 404', async () => {
+test('images: delete soft-deletes (hidden from list + file, R2 kept); bad id 400; second delete 404; purge erases after 30 days', async () => {
   const IMAGES = fakeR2();
   const h = harness({ IMAGES });
   const u = await h.signIn();
@@ -112,8 +113,18 @@ test('images: delete removes row and R2 object; bad id is 400; second delete 404
   const del = (x) => h.call(deleteImage, { method: 'DELETE', params: { id: String(x) }, cookie: u.cookie });
   assert.equal((await del('abc')).status, 400);
   assert.equal((await del(id)).status, 200);
-  assert.equal(IMAGES.store.size, 0);
+  assert.equal((await h.call(listImages, { cookie: u.cookie })).data.items.length, 0, 'deleted image never lists');
+  const req = new Request(`https://clipbin.test/api/images/${id}/file`, { headers: { Cookie: u.cookie } });
+  assert.equal((await imageFile({ request: req, env: h.env, params: { id: String(id) } })).status, 404, 'deleted image file is 404');
+  assert.equal(IMAGES.store.size, 1, 'R2 object kept inside the recovery window');
+  assert.ok(h.db._raw.prepare('SELECT deleted_at FROM images WHERE id = ?').get(id).deleted_at, 'row stamped deleted_at');
   assert.equal((await del(id)).status, 404);
+
+  await purgeDeleted(h.env, Date.now() + 29 * 86400_000);
+  assert.equal(IMAGES.store.size, 1, 'not purged before 30 days');
+  await purgeDeleted(h.env, Date.now() + 31 * 86400_000);
+  assert.equal(IMAGES.store.size, 0, 'R2 object purged after 30 days');
+  assert.equal(h.db._raw.prepare('SELECT COUNT(*) n FROM images').get().n, 0, 'row purged after 30 days');
 });
 
 test('images: list pages newest first with lookahead, pageSize clamped to 48', async () => {
