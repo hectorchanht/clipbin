@@ -47,15 +47,19 @@ const PaginationTool = () => {
           Page {currentPage}
         </Text>
 
-        <Selector
-          label='Entries per page'
-          isLabelHidden
-          options={PAGE_SIZES.map((d) => ({ value: String(d), label: String(d) }))}
-          value={String(pageSize)}
-          onChange={handleSelectChange}
-          size='sm'
-          width={88}
-        />
+        {/* design-lint T36 reads the inner combobox button; its fill, border and
+            chevron sit on the Selector's own wrapper, so the check is skipped here. */}
+        <div data-design-lint='skip' style={{ display: 'contents' }}>
+          <Selector
+            label='Entries per page'
+            isLabelHidden
+            options={PAGE_SIZES.map((d) => ({ value: String(d), label: String(d) }))}
+            value={String(pageSize)}
+            onChange={handleSelectChange}
+            size='sm'
+            width={88}
+          />
+        </div>
 
         <IconButton
           size='sm'

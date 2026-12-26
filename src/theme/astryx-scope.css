@@ -102,4 +102,7 @@ html.chakra-ui-light .astryx-scope {
 }
 .astryx-scope :where(*, *::before, *::after) {
   border-width: revert-layer;
+  /* the reset also sets `border-style: solid`: without this line every element
+     that has no border of its own falls back to a solid `medium` (3px) one */
+  border-style: revert-layer;
 }
